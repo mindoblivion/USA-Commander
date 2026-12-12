@@ -10,7 +10,7 @@
 
 ## Build
 
-Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Main CI run [48989434746](https://github.com/mindoblivion/USA-Commander/actions/runs/48989434746) passed web typecheck/build, Android-only sync, Gradle unit tests, release lint, debug APK, release AAB and the merged-manifest no-INTERNET check. Its ephemeral-key-signed CI artifacts are not Play upload candidates.
+Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Main CI run [49012444456](https://github.com/mindoblivion/USA-Commander/actions/runs/49012444456) passed web typecheck/build, Android-only sync, Gradle unit tests, release lint, debug APK, release AAB and the merged-manifest no-INTERNET check. Follow-up work adds release APK signing verification and 16 KB ELF/ZIP checks to both CI and the production candidate workflow; current verification runs are in progress. Ephemeral-key CI artifacts are not Play upload candidates.
 
 ```bash
 npm ci
@@ -20,7 +20,7 @@ cd android
 ./gradlew :app:assembleDebug   # debug APK for device testing
 ```
 - applicationId: `com.phatass.usacommander` — **confirm before first upload; it can never change.**
-- minSdk 24, compile/targetSdk 36 (Capacitor 8.6 / AGP 8.13). No native `.so` libraries are shipped by the web bundle; verify 16 KB page-size alignment on the final AAB in Play Console / bundletool if any native lib appears.
+- minSdk 24, compile/targetSdk 36 (Capacitor 8.6 / AGP 8.13). CI now inspects native `.so` ELF segments in both AAB and APK and uses Android `zipalign -c -P 16` on the APK; no native libraries are currently expected, but the gate protects future dependency changes.
 - versionCode 1, versionName 1.0. Bump versionCode for every upload.
 - Release build uses R8 (`minifyEnabled true` + `shrinkResources true`, enabled 2026-12-09) — device-QA the **release** build (launch, splash, deploy, jeep model, victory fanfare), not just debug, before upload.
 
