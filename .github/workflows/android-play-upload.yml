@@ -140,6 +140,17 @@ jobs:
           grep -Fq 'versionName "1.0"' android/app/build.gradle
           echo "AAB signer matches the owner-provided upload certificate."
 
+      - name: Verify 16 KB native-library compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          python3 scripts/check_16kb_elf.py "$AAB"
+          python3 scripts/check_16kb_elf.py "$APK"
+          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)"
+          "$ZIPALIGN" -c -P 16 -v 4 "$APK"
+
       - name: Upload verified production-signed candidate (not auto-published)
         uses: actions/upload-artifact@v7
         with:
