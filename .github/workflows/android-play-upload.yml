@@ -120,8 +120,13 @@ jobs:
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
           ACTUAL="$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ {print toupper($2); exit}')"
-          ACTUAL_APK="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')"
+          APK_CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)"
+          printf '%s\n' "$APK_CERT_OUTPUT"
+          ACTUAL_APK="$(printf '%s\n' "$APK_CERT_OUTPUT" | sed -nE 's/.*certificate SHA-256 digest:[[:space:]]*([[:xdigit:]:]+).*/\1/p' | head -n 1)"
           normalize() { printf '%s' "$1" | tr -d ':' | tr '[:lower:]' '[:upper:]'; }
+          echo "Expected upload certificate: $(normalize "$EXPECTED_CERT")"
+          echo "AAB certificate:              $(normalize "$ACTUAL")"
+          echo "APK certificate:              $(normalize "$ACTUAL_APK")"
           if [ "$(normalize "$ACTUAL")" != "$(normalize "$EXPECTED_CERT")" ]; then
             echo "::error::AAB signer does not match USA_COMMANDER_UPLOAD_CERT_SHA256. Refusing to upload artifact."
             exit 1
