@@ -15,7 +15,7 @@
 ## Manual GitHub Actions production workflow
 
 Workflow: `.github/workflows/android-play-upload.yml`  
-Dispatch only from `main`. It creates an AAB/APK candidate, verifies the AAB signature fingerprint, and uploads a GitHub artifact. It does not publish to Play.
+Dispatch only from `main`. It creates an AAB/APK candidate, verifies both AAB and APK signer fingerprints, checks native ELF alignment and APK ZIP alignment for 16 KB devices, and uploads a GitHub artifact. It does not publish to Play.
 
 Configure these repository Actions secrets only after confirming key custody:
 
