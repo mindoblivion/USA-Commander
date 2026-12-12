@@ -10,7 +10,7 @@
 
 ## Build
 
-Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Main CI run [49012444456](https://github.com/mindoblivion/USA-Commander/actions/runs/49012444456) passed web typecheck/build, Android-only sync, Gradle unit tests, release lint, debug APK, release AAB and the merged-manifest no-INTERNET check. Follow-up work adds release APK signing verification and 16 KB ELF/ZIP checks to both CI and the production candidate workflow; current verification runs are in progress. Ephemeral-key CI artifacts are not Play upload candidates.
+Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Latest CI run [49040635123](https://github.com/mindoblivion/USA-Commander/actions/runs/49040635123) passed web typecheck/build, Android-only sync, Gradle unit tests, release lint, debug and release APKs, release AAB, AAB/APK ephemeral signer checks, 16 KB ELF + APK ZIP alignment, and the merged-manifest no-INTERNET check. Ephemeral-key CI artifacts are not Play upload candidates.
 
 ```bash
 npm ci
