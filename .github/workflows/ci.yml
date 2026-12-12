@@ -81,23 +81,41 @@ jobs:
             :app:testDebugUnitTest \
             :app:lintRelease \
             :app:assembleDebug \
+            :app:assembleRelease \
             :app:bundleRelease
 
-      - name: Verify CI AAB signer matches ephemeral key (not for Play)
+      - name: Verify CI AAB and APK signers match ephemeral key (not for Play)
         shell: bash
         run: |
           set -euo pipefail
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
           test -s "$AAB"
+          test -s "$APK"
           jarsigner -verify "$AAB" >/dev/null
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --verbose "$APK"
           ACTUAL="$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ {print toupper($2); exit}')"
+          APK_CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)"
+          ACTUAL_APK="$(printf '%s\n' "$APK_CERT_OUTPUT" | sed -nE 's/.*certificate SHA-256 digest:[[:space:]]*([[:xdigit:]:]+).*/\1/p' | head -n 1)"
           EXPECTED="$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" | awk -F': ' '/SHA256:/ {print toupper($2); exit}')"
           normalize() { printf '%s' "$1" | tr -d ':' | tr '[:lower:]' '[:upper:]'; }
-          if [ "$(normalize "$ACTUAL")" != "$(normalize "$EXPECTED")" ]; then
-            echo "::error::CI AAB signer does not match ephemeral CI key."
+          if [ "$(normalize "$ACTUAL")" != "$(normalize "$EXPECTED")" ] || [ "$(normalize "$ACTUAL_APK")" != "$(normalize "$EXPECTED")" ]; then
+            echo "::error::CI AAB or APK signer does not match ephemeral CI key."
             exit 1
           fi
-          echo "CI AAB is signed with the ephemeral CI-only key."
+          echo "CI AAB and APK are signed with the ephemeral CI-only key."
+
+      - name: Verify 16 KB native-library compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          python3 scripts/check_16kb_elf.py "$AAB"
+          python3 scripts/check_16kb_elf.py "$APK"
+          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)"
+          "$ZIPALIGN" -c -P 16 -v 4 "$APK"
 
       - name: Verify merged release manifest remains offline
         shell: bash
