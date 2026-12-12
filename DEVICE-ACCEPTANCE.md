@@ -2,7 +2,7 @@
 
 **Candidate:** production-signed release build from `main`  
 **Package:** `com.phatass.usacommander`  
-**Status:** not yet device-tested. Latest CI rehearsal: [run 49040635123](https://github.com/mindoblivion/USA-Commander/actions/runs/49040635123), commit `fbc2df17`. [Download CI-only APK/AAB artifact](https://github.com/mindoblivion/USA-Commander/actions/runs/49040635123/artifacts/16644619365). This is disposable device-QA evidence only, signed with an ephemeral key; never upload it to Play.
+**Status:** not yet device-tested. Latest CI rehearsal: [run 49041561751](https://github.com/mindoblivion/USA-Commander/actions/runs/49041561751), commit `c1ebfe52`. [Download CI-only APK/AAB artifact](https://github.com/mindoblivion/USA-Commander/actions/runs/49041561751/artifacts/16645252138). This is disposable device-QA evidence only, signed with an ephemeral key; never upload it to Play.
 
 ## Install and launch
 
