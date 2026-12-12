@@ -116,10 +116,18 @@ jobs:
           test -s "$AAB"
           test -s "$APK"
           jarsigner -verify "$AAB" >/dev/null
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
           ACTUAL="$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ {print toupper($2); exit}')"
+          ACTUAL_APK="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')"
           normalize() { printf '%s' "$1" | tr -d ':' | tr '[:lower:]' '[:upper:]'; }
           if [ "$(normalize "$ACTUAL")" != "$(normalize "$EXPECTED_CERT")" ]; then
             echo "::error::AAB signer does not match USA_COMMANDER_UPLOAD_CERT_SHA256. Refusing to upload artifact."
+            exit 1
+          fi
+          if [ "$(normalize "$ACTUAL_APK")" != "$(normalize "$EXPECTED_CERT")" ]; then
+            echo "::error::Release APK signer does not match USA_COMMANDER_UPLOAD_CERT_SHA256. Refusing to upload artifact."
             exit 1
           fi
           grep -Fq 'applicationId "com.phatass.usacommander"' android/app/build.gradle
