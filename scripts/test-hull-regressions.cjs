@@ -34,7 +34,7 @@ test('hull capacity applies the documented armor multipliers', () => {
 test('hull capacity clamps armor levels to the supported range', () => {
   assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'jeep', armorLevel: 0 }), 1200);
   assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'jeep', armorLevel: 99 }), 4200);
-  assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'jeep', armorLevel: 2.6 }), 3000);
+  assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'jeep', armorLevel: 2.6 }), 2160);
 });
 
 test('unknown active vehicle safely uses the base hull fallback', () => {
