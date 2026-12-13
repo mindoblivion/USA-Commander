@@ -3,23 +3,17 @@ import {
   X,
   Zap,
   Shield,
-  Target,
-  Clock,
   ArrowUpCircle,
-  Radio,
   Check,
   Car,
-  Wind,
   Flame,
   Wrench,
   Plane,
   Crosshair,
   Lock,
-  ChevronRight,
-  Cpu,
-  FileText
+  Cpu
 } from 'lucide-react';
-import { StrikeAsset, VehicleCatalogItem, VehicleModelType, VehicleUpgradeState, BlueprintItem } from '../types/game';
+import { StrikeAsset, VehicleModelType, VehicleUpgradeState, BlueprintItem } from '../types/game';
 import { VEHICLE_CATALOG_ITEMS } from '../data/gameDefaults';
 import { soundEngine } from '../audio/soundEngine';
 import { useModalA11y, backdropClose } from './useModalA11y';

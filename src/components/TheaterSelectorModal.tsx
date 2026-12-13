@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Globe, Shield, AlertTriangle, ArrowRight, Lock } from 'lucide-react';
+import { X, Globe, Shield, ArrowRight, Lock } from 'lucide-react';
 import { CombatTheater } from '../types/game';
 import satelliteReconImg from '../assets/images/tactical_satellite_recon_1790988336309.webp';
 import { useModalA11y, backdropClose } from './useModalA11y';

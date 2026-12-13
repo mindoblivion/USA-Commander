@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Award, Shield, Trophy, CheckCircle, Lock, Calendar, Star } from 'lucide-react';
+import { X, Shield, Trophy, CheckCircle, Calendar, Star } from 'lucide-react';
 import { CommanderAchievement } from '../firebase/firestoreService';
 import { useModalA11y, backdropClose } from './useModalA11y';
 

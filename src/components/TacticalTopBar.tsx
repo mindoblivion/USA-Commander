@@ -3,7 +3,6 @@ import {
   Compass,
   Globe,
   Settings,
-  Zap,
   Volume2,
   VolumeX,
   Flame,
@@ -11,7 +10,6 @@ import {
   Eye,
   CloudRain,
   Plane,
-  Crosshair,
   Trophy,
   Pause
 } from 'lucide-react';

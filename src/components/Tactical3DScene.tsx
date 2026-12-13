@@ -16,15 +16,12 @@ import {
   DestructibleTarget,
   GameSettings,
   IntelDrop,
-  VehicleModelType,
   VehicleUpgradeState,
   VisionMode,
   TacticalWeather,
-  SAMMissile,
-  EnemyPatrol
 } from '../types/game';
 import { soundEngine } from '../audio/soundEngine';
-import { Shield, Zap, Car, Eye, Compass, Gauge, Flame, Crosshair, CloudRain, Radio } from 'lucide-react';
+import { Shield, Zap, Gauge, Radio } from 'lucide-react';
 import { db, auth } from '../firebase/config';
 import { setDoc, doc, onSnapshot, deleteDoc, collection } from 'firebase/firestore';
 import { isNativeApp } from '../utils/platform';
@@ -90,6 +87,11 @@ interface Tactical3DSceneProps {
   inputLocked?: boolean;
   /** Bump to put the vehicle back at the deployment point. */
   respawnToken?: number;
+  /** Paid armory calibrations: fire pools only spawn with Incendiary Core;
+   *  turret damage is tripled by Armor-Piercing Rounds (as sold in Hangar). */
+  calibrations?: { napalmPools: boolean; depletedUranium: boolean };
+  /** War Chest cash actually earned in-scene (patrol kills, outpost dividend). */
+  onCashReward?: (amount: number) => void;
 }
 
 interface ExplosionInstance {
@@ -399,7 +401,9 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
   onPlayerHit,
   hullPct = 100,
   inputLocked = false,
-  respawnToken = 0
+  respawnToken = 0,
+  calibrations = { napalmPools: false, depletedUranium: false },
+  onCashReward
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   // Fresh callback/flags for the long-lived animation loop (avoids stale closures).
@@ -409,6 +413,31 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
   settingsRef.current = settings;
   const inputLockedRef = useRef(inputLocked);
   inputLockedRef.current = inputLocked;
+  // The scene effect + animate loop mount once per theater, and the physics/
+  // collision helpers they call are the mount-time instances. Mirror every
+  // prop they read into refs so strikes, upgrades, weather/vision, flares
+  // and callbacks are never the stale mount-time values (destroyed buildings
+  // staying solid, flares never spawning, ram kills crediting directive 1).
+  const targetsRef = useRef(targets);
+  targetsRef.current = targets;
+  const vehicleUpgradesRef = useRef(vehicleUpgrades);
+  vehicleUpgradesRef.current = vehicleUpgrades;
+  const weatherRef = useRef(weather);
+  weatherRef.current = weather;
+  const visionModeRef = useRef(visionMode);
+  visionModeRef.current = visionMode;
+  const flaresActiveRef = useRef(flaresActive);
+  flaresActiveRef.current = flaresActive;
+  const isFlightModeRef = useRef(isFlightMode);
+  isFlightModeRef.current = isFlightMode;
+  const calibrationsRef = useRef(calibrations);
+  calibrationsRef.current = calibrations;
+  const onTargetRamDamageRef = useRef(onTargetRamDamage);
+  onTargetRamDamageRef.current = onTargetRamDamage;
+  const onAddCombatLogRef = useRef(onAddCombatLog);
+  onAddCombatLogRef.current = onAddCombatLog;
+  const onCashRewardRef = useRef(onCashReward);
+  onCashRewardRef.current = onCashReward;
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // References to keep scene objects alive across renders
@@ -445,6 +474,8 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
   const tracersListRef = useRef<{ mesh: THREE.Line; velocity: THREE.Vector3; age: number; maxAge: number; isPlayerShot: boolean }[]>([]);
   const coopMeshesRef = useRef<Map<string, { group: THREE.Group; label: THREE.Sprite }>>(new Map());
   const [coopSessions, setCoopSessions] = useState<any[]>([]);
+  const coopSessionsRef = useRef<any[]>([]);
+  coopSessionsRef.current = coopSessions;
 
   // Lights & Day/Night simulation refs
   const hemiLightRef = useRef<THREE.HemisphereLight | null>(null);
@@ -1247,6 +1278,8 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
     let animationFrameId: number;
     let lastTime = performance.now();
     let lastHudUpdate = 0;
+    let turretCooldown = 0;
+    let dividendTimer = 0;
 
     const animate = (currentTime: number) => {
       animationFrameId = requestAnimationFrame(animate);
@@ -1266,7 +1299,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
       checkVehicleCollisions();
 
       // 3. UPDATE CAMERA FOLLOW VEHICLE OR ORBIT
-      if ((settings.overlays?.cameraFollowJeep ?? true) && vehicleGroupRef.current) {
+      if ((settingsRef.current.overlays?.cameraFollowJeep ?? true) && vehicleGroupRef.current) {
         updateCameraFollowVehicle(delta);
       }
 
@@ -1374,7 +1407,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
       });
 
       // Animate walking pedestrians on sidewalks
-      targets.forEach((target) => {
+      targetsRef.current.forEach((target) => {
         if (target.isPedestrian && !target.isDestroyed) {
           const meshGroup = targetMeshesRef.current.get(target.id);
           if (meshGroup) {
@@ -1407,7 +1440,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
       // ==========================================
       // NEXT-LEVEL FEATURE 1: FLARES DECOY SYSTEM
       // ==========================================
-      if (flaresActive && Math.random() < 0.22) {
+      if (flaresActiveRef.current && Math.random() < 0.22) {
         const flareGeo = new THREE.SphereGeometry(0.35, 8, 8);
         const flareMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
         const flareMesh = new THREE.Mesh(flareGeo, flareMat);
@@ -1470,7 +1503,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
         // Fire tracking SAM missile if airborne and within 55 units (5 second cooldown)
         if (isPlayerAirborne && dist < 55 && currentTime - launcher.lastFireTime > 5000) {
           launcher.lastFireTime = currentTime;
-          onAddCombatLog("🚨 WARNING: Hostile Surface-to-Air Missile (SAM) locked onto aircraft!");
+          onAddCombatLogRef.current("🚨 WARNING: Hostile Surface-to-Air Missile (SAM) locked onto aircraft!");
           soundEngine.playRadioClick();
 
           const mGroup = new THREE.Group();
@@ -1527,7 +1560,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
             activeTarget.copy(closestDecoy.mesh.position);
             if (!missile.isTrackingDecoy) {
               missile.isTrackingDecoy = true;
-              onAddCombatLog("✨ DECOY ACTIVE: SAM guidance radar locked onto flare decoy!");
+              onAddCombatLogRef.current("✨ DECOY ACTIVE: SAM guidance radar locked onto flare decoy!");
             }
           }
 
@@ -1547,14 +1580,14 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
             scene.remove(missile.mesh);
             samMissilesRef.current.splice(i, 1);
             trigger3DExplosion(missile.mesh.position.x, missile.mesh.position.z, 5.0, false);
-            onAddCombatLog("💥 DIRECT SAM IMPACT: Structural fuselage armor compromised!");
+            onAddCombatLogRef.current("💥 DIRECT SAM IMPACT: Structural fuselage armor compromised!");
             soundEngine.playExplosion(2.5);
             onPlayerHitRef.current?.(220, 'sam');
           } else if (closestDecoy && missile.mesh.position.distanceTo(closestDecoy.mesh.position) < 1.8) {
             scene.remove(missile.mesh);
             samMissilesRef.current.splice(i, 1);
             trigger3DExplosion(missile.mesh.position.x, missile.mesh.position.z, 2.5, false);
-            onAddCombatLog("💥 SAM DECOY INTERCEPT: SAM Missile exploded on magnesium flare!");
+            onAddCombatLogRef.current("💥 SAM DECOY INTERCEPT: SAM Missile exploded on magnesium flare!");
             soundEngine.playExplosion(1.2);
           }
         }
@@ -1597,7 +1630,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
             isPlayerShot: false
           });
 
-          onAddCombatLog("🔫 CONTACT: Hostile land convoys engaged! Bullet tracers detected!");
+          onAddCombatLogRef.current("🔫 CONTACT: Hostile land convoys engaged! Bullet tracers detected!");
           soundEngine.playRadioClick();
 
           // Hit chance falls off with range and with how fast the player is moving.
@@ -1632,7 +1665,13 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
         }
 
         const isShooting = keysRef.current.forward || keysRef.current.left || keysRef.current.right || (joystickVectorRef.current && Math.hypot(joystickVectorRef.current.x, joystickVectorRef.current.y) > 0.1);
-        if (isShooting && Math.random() < 0.08) {
+        // Turret only exists once bought (level >= 1) and fires on a fixed
+        // time interval (~4.8 shots/s, the old 8%-per-frame rate at 60 fps)
+        // so DPS no longer doubles on 120 Hz displays.
+        turretCooldown -= delta;
+        const turretLevel = vehicleUpgradesRef.current.turretGunLevel || 0;
+        if (isShooting && turretLevel > 0 && turretCooldown <= 0) {
+          turretCooldown = 0.21;
           const pPoints = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, minPatrolDist)];
           const tracerGeo = new THREE.BufferGeometry().setFromPoints(pPoints);
           const tracerMat = new THREE.LineBasicMaterial({ color: 0xfacc15, linewidth: 3 });
@@ -1650,13 +1689,16 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
             isPlayerShot: true
           });
 
-          closestPatrol.hp -= 45;
+          // 45 dmg at level 1 (unchanged), scaling per level; Armor-Piercing
+          // Rounds calibration triples it, as sold in the Hangar.
+          closestPatrol.hp -= 45 * turretLevel * (calibrationsRef.current.depletedUranium ? 3 : 1);
           if (closestPatrol.hp <= 0) {
             scene.remove(closestPatrol.mesh);
             const index = hostilePatrolsRef.current.indexOf(closestPatrol);
             if (index > -1) hostilePatrolsRef.current.splice(index, 1);
             trigger3DExplosion(closestPatrol.x, closestPatrol.z, 3.5, false);
-            onAddCombatLog("💥 TARGET ELIMINATED: Hostile patrol convoy destroyed! (+$45,000 War Chest)");
+            onCashRewardRef.current?.(45000);
+            onAddCombatLogRef.current("💥 TARGET ELIMINATED: Hostile patrol convoy destroyed! (+$45,000 War Chest)");
             soundEngine.playExplosion(1.8);
           }
         }
@@ -1678,7 +1720,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
       // ====================================================
       // NEXT-LEVEL FEATURE 5: JOINT-OPS REAL-TIME PRESENCE
       // ====================================================
-      coopSessions.forEach((player) => {
+      coopSessionsRef.current.forEach((player) => {
         let playerMesh = coopMeshesRef.current.get(player.userId);
         if (!playerMesh) {
           const group = new THREE.Group();
@@ -1720,7 +1762,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
       });
 
       coopMeshesRef.current.forEach((meshObj, userId) => {
-        if (!coopSessions.some((p) => p.userId === userId)) {
+        if (!coopSessionsRef.current.some((p) => p.userId === userId)) {
           scene.remove(meshObj.group);
           coopMeshesRef.current.delete(userId);
         }
@@ -1749,7 +1791,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
 
             if (outpost.progress >= 100.0) {
               outpost.state = 'captured';
-              onAddCombatLog("🚩 SECURED: Outpost captured! Passive dividend online, radar intelligence uplink established!");
+              onAddCombatLogRef.current("🚩 SECURED: Outpost captured! Passive dividend online, radar intelligence uplink established!");
               soundEngine.playLootChime('rare');
 
               if (flagMat) {
@@ -1776,11 +1818,16 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
         }
       });
 
-      // Award continuous passive dividend from captured outposts every 5 seconds
-      if (Math.random() < 0.003) {
+      // Award continuous passive dividend from captured outposts every
+      // 5 seconds of elapsed time (was a per-frame 0.3% roll, so the rate
+      // doubled at 120 Hz) and actually pay it into the War Chest.
+      dividendTimer += delta;
+      if (dividendTimer >= 5) {
+        dividendTimer = 0;
         const capturedCount = outpostsRef.current.filter((o) => o.state === 'captured').length;
         if (capturedCount > 0) {
-          onAddCombatLog(`💰 OUTPOST DIVIDEND RECEIVED: +$${(capturedCount * 2500).toLocaleString()} War Chest fund matching!`);
+          onCashRewardRef.current?.(capturedCount * 2500);
+          onAddCombatLogRef.current(`💰 OUTPOST DIVIDEND RECEIVED: +$${(capturedCount * 2500).toLocaleString()} War Chest fund matching!`);
           soundEngine.playCashEarned();
         }
       }
@@ -1796,22 +1843,22 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
         const wpMat = weatherParticlesRef.current.material as THREE.PointsMaterial;
 
         // Clear view mode
-        if (weather === 'clear') {
+        if (weatherRef.current === 'clear') {
           wpMat.opacity = 0;
         } else {
           wpMat.opacity = 0.65;
 
           // Adjust velocity and styling according to specific weather types
           for (let i = 0; i < pCount; i++) {
-            if (weather === 'thunderstorm') {
+            if (weatherRef.current === 'thunderstorm') {
               wpMat.color.setHex(0x38bdf8);
               vArr[i * 3] = (Math.random() - 0.5) * 1.5;
               vArr[i * 3 + 1] = -32 - Math.random() * 15;
-            } else if (weather === 'night_assault') {
+            } else if (weatherRef.current === 'night_assault') {
               wpMat.color.setHex(0xffffff);
               vArr[i * 3] = Math.sin(currentTime * 0.001 + i) * 1.2;
               vArr[i * 3 + 1] = -4 - Math.random() * 3;
-            } else if (weather === 'sandstorm') {
+            } else if (weatherRef.current === 'sandstorm') {
               // Sandstorm blowing horizontally from left to right
               wpMat.color.setHex(0xf59e0b);
               vArr[i * 3] = 35 + Math.random() * 15;
@@ -1824,7 +1871,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
 
             // Reset boundary wrap
             if (arr[i * 3 + 1] < 0.1 || arr[i * 3] > 80 || arr[i * 3] < -80) {
-              arr[i * 3] = weather === 'sandstorm' ? -80 : (Math.random() - 0.5) * 160;
+              arr[i * 3] = weatherRef.current === 'sandstorm' ? -80 : (Math.random() - 0.5) * 160;
               arr[i * 3 + 1] = Math.random() * 45 + 5;
               arr[i * 3 + 2] = (Math.random() - 0.5) * 160;
             }
@@ -1837,7 +1884,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
         // colour (it used to be stomped to dark navy here every frame,
         // ignoring the theater palette entirely).
         if (scene.fog && scene.fog instanceof THREE.FogExp2) {
-          scene.fog.density = weather === 'sandstorm' ? 0.024 : 0.0075;
+          scene.fog.density = weatherRef.current === 'sandstorm' ? 0.024 : 0.0075;
         }
       }
 
@@ -1858,7 +1905,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
               const index = hostilePatrolsRef.current.indexOf(patrol);
               if (index > -1) hostilePatrolsRef.current.splice(index, 1);
               trigger3DExplosion(patrol.x, patrol.z, 3.0, false);
-              onAddCombatLog("💥 BURN INFLICTED: Hostile patrol convoy incinerated in firestorm pool!");
+              onAddCombatLogRef.current("💥 BURN INFLICTED: Hostile patrol convoy incinerated in firestorm pool!");
               soundEngine.playExplosion(1.5);
             }
           }
@@ -1873,7 +1920,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
             if (launcher.hp <= 0) {
               launcher.isDestroyed = true;
               launcher.mesh.visible = false;
-              onAddCombatLog("💥 SEAD RESIDUAL DIRECT: SAM launcher melted in active residual fire pool!");
+              onAddCombatLogRef.current("💥 SEAD RESIDUAL DIRECT: SAM launcher melted in active residual fire pool!");
               soundEngine.playExplosion(2.2);
             }
           }
@@ -1917,18 +1964,18 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
         skyUniforms.uHorizon.value.copy(NIGHT_FOG).lerp(DAY_FOG, daylight);
         if (duskWarmth > 0.01) skyUniforms.uHorizon.value.lerp(DUSK_SUN, Math.min(0.45, duskWarmth * 0.45));
         if (scene.fog instanceof THREE.FogExp2) {
-          if (weather === 'sandstorm') scene.fog.color.setHex(0x78350f);
+          if (weatherRef.current === 'sandstorm') scene.fog.color.setHex(0x78350f);
           else scene.fog.color.copy(skyUniforms.uHorizon.value);
         }
         renderer.toneMappingExposure = THREE.MathUtils.lerp(0.95, 1.12, daylight);
 
         // Apply high-contrast Vision Overrides
-        if (visionMode === 'nvg') {
+        if (visionModeRef.current === 'nvg') {
           hemi.color.setHex(0x22c55e);
           hemi.intensity = 1.6;
           sun.color.setHex(0x4ade80);
           sun.intensity = 1.8;
-        } else if (visionMode === 'flir_thermal') {
+        } else if (visionModeRef.current === 'flir_thermal') {
           hemi.color.setHex(0x38bdf8);
           hemi.intensity = 1.5;
           sun.color.setHex(0xffffff);
@@ -2611,7 +2658,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
     const steerIntensity = joyActive ? Math.min(1.0, Math.abs(joyX)) : 1.0;
 
     // Nitro Boost
-    const nitroBoostPower = 1.5 + (vehicleUpgrades.nitroLevel || 1) * 0.25;
+    const nitroBoostPower = 1.5 + (vehicleUpgradesRef.current.nitroLevel || 1) * 0.25;
 
     if (isBoostInput && veh.boostFuel > 0 && isForward) {
       veh.isBoosting = true;
@@ -2624,8 +2671,8 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
     }
 
     // Check Aerial Flight Mode
-    const isAerial = ['helicopter', 'a10_jet', 'b2_bomber', 'ac130', 'sr72_orbital'].includes(vehicleUpgrades.activeVehicleId);
-    if (isFlightMode || isAerial) {
+    const isAerial = ['helicopter', 'a10_jet', 'b2_bomber', 'ac130', 'sr72_orbital'].includes(vehicleUpgradesRef.current.activeVehicleId);
+    if (isFlightModeRef.current || isAerial) {
       veh.altitude = THREE.MathUtils.lerp(veh.altitude, 18, delta * 3.5);
       veh.maxSpeed = 48;
     } else {
@@ -2706,12 +2753,12 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
     const vehBox = {
       x: veh.x,
       z: veh.z,
-      radius: vehicleUpgrades.activeVehicleId === 'tank' ? 2.6 : 2.0
+      radius: vehicleUpgradesRef.current.activeVehicleId === 'tank' ? 2.6 : 2.0
     };
 
     const now = performance.now();
 
-    targets.forEach((target) => {
+    targetsRef.current.forEach((target) => {
       if (target.isDestroyed) return;
 
       const targetRadius = Math.max(target.width, target.depth) / 2;
@@ -2738,46 +2785,45 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
         impactCooldownsRef.current.set(target.id, now);
 
         const impactSpeed = Math.max(10.0, Math.abs(veh.speed));
-        const plowFlatBonus = (vehicleUpgrades.ramPlowLevel || 0) * 25;
+        const plowFlatBonus = (vehicleUpgradesRef.current.ramPlowLevel || 0) * 25;
         const ramDamage = Math.max(80, Math.round((impactSpeed * veh.ramPower + plowFlatBonus) * (veh.isBoosting ? 1.6 : 1.0)));
 
-        // Directly apply damage
+        // Report damage only — App owns hp/isDestroyed. Mutating the shared
+        // target here AND subtracting again in App applied ram damage twice.
         const newHp = Math.max(0, target.hp - ramDamage);
-        target.hp = newHp;
         const isKill = newHp === 0;
 
         if (isKill) {
-          target.isDestroyed = true;
           const targetMesh = targetMeshesRef.current.get(target.id);
           if (targetMesh) {
             targetMesh.visible = false;
           }
         }
 
-        onTargetRamDamage(target.id, ramDamage, isKill);
+        onTargetRamDamageRef.current(target.id, ramDamage, isKill);
 
         if (target.isPedestrian) {
           soundEngine.playRadioClick();
-          onAddCombatLog(`CRUNCH! Neutralized ${target.name} for ${ramDamage} DMG (+$${target.value.toLocaleString()})`);
+          onAddCombatLogRef.current(`CRUNCH! Neutralized ${target.name} for ${ramDamage} DMG (+$${target.value.toLocaleString()})`);
           spawnDebris(target.x, target.y + 0.5, target.z, target.color, '#0f172a', 1.5);
         } else if (target.isTownProp) {
           soundEngine.playExplosion(0.8);
-          onAddCombatLog(`CRUSHED ${target.name}! +$${target.value.toLocaleString()}`);
+          onAddCombatLogRef.current(`CRUSHED ${target.name}! +$${target.value.toLocaleString()}`);
           spawnDebris(target.x, target.y + 0.5, target.z, target.color, '#1e293b', 2.0);
         } else {
           if (isKill) {
             soundEngine.playExplosion(2.2);
-            onAddCombatLog(`💥 DEMOLISHED ${target.name}! +$${target.value.toLocaleString()}`);
+            onAddCombatLogRef.current(`💥 DEMOLISHED ${target.name}! +$${target.value.toLocaleString()}`);
             spawnDebris(target.x, target.y + 1.2, target.z, target.color, target.roofColor || '#1e293b', target.height * 1.5);
           } else {
             soundEngine.playExplosion(1.2);
-            onAddCombatLog(`RAMMED ${target.name} with ${VEHICLE_DISPLAY_NAMES[vehicleUpgrades.activeVehicleId] ?? 'TACTICAL STRIKE 4x4'}! -${ramDamage} HP [${newHp}/${target.maxHp}]`);
+            onAddCombatLogRef.current(`RAMMED ${target.name} with ${VEHICLE_DISPLAY_NAMES[vehicleUpgradesRef.current.activeVehicleId] ?? 'TACTICAL STRIKE 4x4'}! -${ramDamage} HP [${newHp}/${target.maxHp}]`);
             spawnDebris(target.x, target.y + 0.5, target.z, target.color, target.roofColor || '#1e293b', 2.0);
           }
         }
 
         // Recoil
-        if (vehicleUpgrades.activeVehicleId === 'tank' || vehicleUpgrades.ramPlowLevel >= 3) {
+        if (vehicleUpgradesRef.current.activeVehicleId === 'tank' || vehicleUpgradesRef.current.ramPlowLevel >= 3) {
           veh.speed *= 0.8;
         } else if (!target.isPedestrian && !target.isTownProp) {
           veh.speed = -Math.sign(veh.speed || 1) * Math.max(3.5, Math.abs(veh.speed) * 0.4);
@@ -3405,7 +3451,9 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
       isThunderBlast
     });
 
-    // Spawn residual tactical fire pool that melts enemies
+    // Spawn residual tactical fire pool that melts enemies — only with the
+    // paid Incendiary Core calibration active (was free on every explosion).
+    if (calibrationsRef.current.napalmPools) {
     const fpGeo = new THREE.CylinderGeometry(radius * 0.75, radius * 0.75, 0.15, 16);
     const fpMat = new THREE.MeshBasicMaterial({
       color: 0xef4444,
@@ -3425,6 +3473,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
       age: 0,
       maxAge: 8.5
     });
+    }
 
     // Check proximity damage on stationary Hostile SAM Launcher Batteries
     samLaunchersRef.current.forEach((launcher) => {
@@ -3436,10 +3485,10 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
         if (launcher.hp <= 0) {
           launcher.isDestroyed = true;
           launcher.mesh.visible = false;
-          onAddCombatLog("💥 SEAD MISSION DIRECT SUCCESS: Hostile Air-Defense SAM site neutralized! Airspace cleared!");
+          onAddCombatLogRef.current("💥 SEAD MISSION DIRECT SUCCESS: Hostile Air-Defense SAM site neutralized! Airspace cleared!");
           soundEngine.playExplosion(2.2);
         } else {
-          onAddCombatLog(`🎯 HIT: Air-Defense SAM Battery compromised! HP: [${launcher.hp}/300]`);
+          onAddCombatLogRef.current(`🎯 HIT: Air-Defense SAM Battery compromised! HP: [${launcher.hp}/300]`);
           soundEngine.playExplosion(1.0);
         }
       }
@@ -3455,10 +3504,10 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
         if (patrol.hp <= 0) {
           scene.remove(patrol.mesh);
           hostilePatrolsRef.current.splice(i, 1);
-          onAddCombatLog("💥 SECTOR SECURED: Hostile patrol convoy destroyed by combat blast!");
+          onAddCombatLogRef.current("💥 SECTOR SECURED: Hostile patrol convoy destroyed by combat blast!");
           soundEngine.playExplosion(1.8);
         } else {
-          onAddCombatLog(`🎯 CONTACT HIT: Patrol vehicle armored plate damaged! HP: [${patrol.hp}/250]`);
+          onAddCombatLogRef.current(`🎯 CONTACT HIT: Patrol vehicle armored plate damaged! HP: [${patrol.hp}/250]`);
           soundEngine.playExplosion(0.9);
         }
       }
@@ -3631,7 +3680,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_40%,rgba(6,78,59,0.7)_100%)]" />
           <div className="absolute top-4 left-1/2 -translate-x-1/2 font-mono text-[10px] font-bold text-emerald-400 bg-emerald-950/90 px-3 py-1 rounded-full border border-emerald-500/50 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            NIGHT VISION GOGGLES [AN/PVS-31A] :: GREEN PHOSPHOR
+            NIGHT VISION GOGGLES [NV-31] :: GREEN PHOSPHOR
           </div>
         </div>
       )}
