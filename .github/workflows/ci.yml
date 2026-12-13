@@ -131,12 +131,19 @@ jobs:
             exit 1
           fi
           for manifest in "${manifests[@]}"; do
-            if grep -q 'android.permission.INTERNET' "$manifest"; then
-              echo "::error::Unexpected INTERNET permission in merged release manifest: $manifest"
-              exit 1
-            fi
+            permissions="$(grep -oE '<uses-permission[^>]*android:name="[^"]+"' "$manifest" | sed -E 's/.*android:name="([^"]+)"/\1/' || true)"
+            while IFS= read -r permission; do
+              [ -z "$permission" ] && continue
+              case "$permission" in
+                *.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) ;;
+                *)
+                  echo "::error::Unexpected uses-permission '$permission' in merged release manifest: $manifest"
+                  exit 1
+                  ;;
+              esac
+            done <<< "$permissions"
           done
-          echo "Merged release manifest contains no INTERNET permission."
+          echo "Merged release manifest declares no uses-permission other than the auto-generated dynamic-receiver permission."
 
       - name: Upload ephemeral-key CI artifacts (NEVER upload to Play)
         uses: actions/upload-artifact@v7
