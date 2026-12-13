@@ -724,7 +724,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 <div className="mt-2 text-[10px] text-slate-400">
                   Android version: progress is stored only on this device. No account, ads, purchases, chat or analytics. Reset progress below to erase the local save. War Chest cash is fictional in-game currency — it cannot be bought with real money.
                 </div>
-                <div className="mt-2 text-[10px] text-slate-400">
+                <div className="mt-2 text-[10px] text-slate-400 break-all">
                   Privacy policy: https://mindoblivion.github.io/game-privacy/usa-commander/ · Contact: phatass731@gmail.com
                 </div>
                 <div className="mt-2 text-[10px] text-slate-400">

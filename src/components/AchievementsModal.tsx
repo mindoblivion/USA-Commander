@@ -221,9 +221,9 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                     </div>
 
                     <div className="mt-3 pt-2.5 border-t border-slate-850 flex items-center justify-between text-[10px] font-mono">
-                      <div className="flex items-center gap-1.5 text-slate-400">
-                        <Shield className="w-3 h-3 text-slate-400 shrink-0" />
-                        <span className="truncate max-w-[130px] sm:max-w-[180px]">{ach.requirementDescription}</span>
+                      <div className="flex items-start gap-1.5 text-slate-400 min-w-0">
+                        <Shield className="w-3 h-3 text-slate-400 shrink-0 mt-0.5" />
+                        <span className="break-words">{ach.requirementDescription}</span>
                       </div>
                       
                       {isUnlocked ? (

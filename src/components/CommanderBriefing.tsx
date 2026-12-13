@@ -119,11 +119,11 @@ export const CommanderBriefing: React.FC<CommanderBriefingProps> = ({
 
           {/* Speech Bubble & Directive Objective */}
           <div className="flex-1 min-w-0">
-            <div className="text-xs font-semibold mb-1 flex items-center justify-between">
-              <span className={isAngry ? 'text-red-200 font-bold' : 'text-amber-200'}>
+            <div className="text-xs font-semibold mb-1 flex items-start justify-between gap-2">
+              <span className={`break-words min-w-0 ${isAngry ? 'text-red-200 font-bold' : 'text-amber-200'}`} title={directive.title}>
                 {isAngry ? '🔴 UNDER-PERFORMANCE WARNING' : directive.title}
               </span>
-              <span className="text-[10px] font-mono text-emerald-400 font-bold">
+              <span className="text-[10px] font-mono text-emerald-400 font-bold shrink-0">
                 +${directive.cashBonus.toLocaleString()}
               </span>
             </div>
@@ -138,9 +138,9 @@ export const CommanderBriefing: React.FC<CommanderBriefingProps> = ({
             <div className={`p-2 rounded-lg border ${
               isAngry ? 'bg-black/60 border-red-500/40' : 'bg-slate-900/80 border-slate-800'
             }`}>
-              <div className="flex items-center justify-between text-[11px] mb-1">
-                <span className="text-slate-300 text-[11px] truncate max-w-[120px] sm:max-w-[170px]">{directive.targetDescription}</span>
-                <span className={`font-mono text-[10px] font-bold ${isAngry ? 'text-red-400' : 'text-amber-400'}`}>
+              <div className="flex items-start justify-between gap-2 text-[11px] mb-1">
+                <span className="text-slate-300 text-[11px] break-words min-w-0" title={directive.targetDescription}>{directive.targetDescription}</span>
+                <span className={`font-mono text-[10px] font-bold shrink-0 ${isAngry ? 'text-red-400' : 'text-amber-400'}`}>
                   {directive.currentAmount} / {directive.targetAmount}
                 </span>
               </div>

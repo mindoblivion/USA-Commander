@@ -75,13 +75,13 @@ export const HangarUpgradesModal: React.FC<HangarUpgradesModalProps> = ({
       costs: [12000, 35000, 85000, 190000, 450000],
       levels: [
         'None (Standard Bumper)',
-        'Heavy Steel Push Bar (+50% Ram DMG)',
-        'V-Wedge Bulldozer Plow (+120% Ram DMG, Smashes Fences)',
-        'Reinforced Highway Interceptor Ram (+200% Ram DMG)',
-        'Heavy Concrete Breaker Ram (+320% Ram DMG, Crushes Cars)',
-        'Titanium Kinetic Obliterator Blade (+500% Ram DMG, Demolishes Strongpoints)'
+        'Heavy Steel Push Bar',
+        'V-Wedge Bulldozer Plow (Smashes Fences)',
+        'Reinforced Highway Interceptor Ram',
+        'Heavy Concrete Breaker Ram (Crushes Cars)',
+        'Titanium Kinetic Obliterator Blade (Demolishes Strongpoints)'
       ],
-      desc: 'Heavy frontal steel wedge designed to smash directly into Legion strongpoints, fences, and parked motor-pool vehicles without slowing down.'
+      desc: 'Heavy frontal steel wedge designed to smash directly into Legion strongpoints, fences, and parked motor-pool vehicles without slowing down. Ram impact varies by vehicle.'
     },
     {
       id: 'turretGun' as const,
@@ -108,14 +108,14 @@ export const HangarUpgradesModal: React.FC<HangarUpgradesModalProps> = ({
       maxLevel: 5,
       costs: [10000, 28000, 70000, 160000, 380000],
       levels: [
-        'Stock Military Diesel (55 km/h)',
-        'Twin-Turbo V8 Upgrade (68 km/h)',
-        'High-Output Supercharger (82 km/h)',
-        'Gas Turbine Hybrid Core (98 km/h)',
-        'Experimental Drag Turbine (115 km/h)',
-        'Rocket-Assisted Turbine (130 km/h)'
+        'Stock Military Diesel',
+        'Twin-Turbo V8 Upgrade',
+        'High-Output Supercharger',
+        'Gas Turbine Hybrid Core',
+        'Experimental Drag Turbine',
+        'Rocket-Assisted Turbine'
       ],
-      desc: 'Maximizes acceleration and top velocity to deliver colossal kinetic energy on impact with structures.'
+      desc: 'Maximizes acceleration and top velocity to deliver colossal kinetic energy on impact with structures. Speed gain varies by vehicle.'
     },
     {
       id: 'armor' as const,
@@ -125,7 +125,8 @@ export const HangarUpgradesModal: React.FC<HangarUpgradesModalProps> = ({
       maxLevel: 5,
       costs: [14000, 38000, 95000, 220000, 520000],
       levels: [
-        'Standard Steel Roll Cage',
+        'None (Unplated Chassis)',
+        'Standard Steel Roll Cage (Base Durability)',
         'Aramid Composite Blast Panels (+35% Durability)',
         'Composite Armor Steel Skirts (+80% Durability)',
         'Explosive Reactive Armor Tiles (+150% Durability)',
@@ -141,11 +142,12 @@ export const HangarUpgradesModal: React.FC<HangarUpgradesModalProps> = ({
       maxLevel: 5,
       costs: [18000, 48000, 120000, 280000, 650000],
       levels: [
-        'Standard Nitrous Canister (1.6x Boost)',
-        'High-Flow Twin Nozzles (1.9x Boost)',
-        'Cryogenic Nitrous Injection (2.3x Boost)',
-        'Solid-Fuel Rocket Assist (2.8x Boost)',
-        'Supersonic Ion Afterburner (3.5x Boost)'
+        'None (No Nitrous Fitted)',
+        'Standard Nitrous Canister (1.75x Boost)',
+        'High-Flow Twin Nozzles (2.0x Boost)',
+        'Cryogenic Nitrous Injection (2.25x Boost)',
+        'Solid-Fuel Rocket Assist (2.5x Boost)',
+        'Supersonic Ion Afterburner (2.75x Boost)'
       ],
       desc: 'Hit Space to burn high-thrust rocket fuel for supersonic ramming charges that launch vehicles and shatter walls.'
     }
