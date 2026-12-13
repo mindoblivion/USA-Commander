@@ -1194,16 +1194,24 @@ export default function App() {
 
   // Vehicle Switch & Purchase Handlers
   const handleSelectVehicle = (vehicleId: VehicleModelType) => {
+    if (!vehicleUpgrades.unlockedVehicles.includes(vehicleId)) return;
     setVehicleUpgrades((prev) => ({ ...prev, activeVehicleId: vehicleId }));
     addCombatLog(`Active combat vehicle switched to ${VEHICLE_CATALOG_ITEMS.find((v) => v.id === vehicleId)?.name ?? vehicleId}`);
   };
 
   const handleUnlockVehicle = (vehicleId: VehicleModelType, cost: number) => {
+    if (vehicleUpgrades.unlockedVehicles.includes(vehicleId)) {
+      // Already owned: select it, never charge or duplicate the unlock.
+      setVehicleUpgrades((prev) => ({ ...prev, activeVehicleId: vehicleId }));
+      return;
+    }
     if (cash < cost) return;
     setCash((c) => c - cost);
     setVehicleUpgrades((prev) => ({
       ...prev,
-      unlockedVehicles: [...prev.unlockedVehicles, vehicleId],
+      unlockedVehicles: prev.unlockedVehicles.includes(vehicleId)
+        ? prev.unlockedVehicles
+        : [...prev.unlockedVehicles, vehicleId],
       activeVehicleId: vehicleId
     }));
     fireConfetti({ particleCount: 75, spread: 65 });
@@ -1214,12 +1222,14 @@ export default function App() {
     part: 'ramPlow' | 'turretGun' | 'engine' | 'armor' | 'nitro',
     cost: number
   ) => {
+    const currentLevel = (vehicleUpgrades[`${part}Level` as keyof VehicleUpgradeState] as number) || 0;
+    if (currentLevel >= 5) return;
     if (cash < cost) return;
     setCash((c) => c - cost);
     setVehicleUpgrades((prev) => {
       const key = `${part}Level` as keyof VehicleUpgradeState;
       const curr = (prev[key] as number) || 0;
-      return { ...prev, [key]: curr + 1 };
+      return { ...prev, [key]: Math.min(5, curr + 1) };
     });
     addCombatLog(`Upgraded vehicle ${part} to Tier ${((vehicleUpgrades[`${part}Level` as keyof VehicleUpgradeState] as number) || 0) + 1}!`);
   };
