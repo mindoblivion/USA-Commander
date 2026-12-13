@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+const fs = require('node:fs');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const ts = require('typescript');
+
+require.extensions['.ts'] = (module, filename) => {
+  const source = fs.readFileSync(filename, 'utf8');
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true
+    },
+    fileName: filename
+  }).outputText;
+  module._compile(compiled, filename);
+};
+
+const hull = require('../src/utils/hull.ts');
+
+const catalog = [
+  { id: 'jeep', armor: 1200 },
+  { id: 'tank', armor: 2500 }
+];
+
+test('hull capacity applies the documented armor multipliers', () => {
+  const expected = [1200, 1620, 2160, 3000, 4200];
+  expected.forEach((value, index) => {
+    assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'jeep', armorLevel: index + 1 }), value);
+  });
+});
+
+test('hull capacity clamps armor levels to the supported range', () => {
+  assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'jeep', armorLevel: 0 }), 1200);
+  assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'jeep', armorLevel: 99 }), 4200);
+  assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'jeep', armorLevel: 2.6 }), 3000);
+});
+
+test('unknown active vehicle safely uses the base hull fallback', () => {
+  assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'missing', armorLevel: 1 }), 1000);
+});
+
+test('repair fee is ten percent rounded down', () => {
+  assert.equal(hull.repairFeeFor(999), 99);
+  assert.equal(hull.repairFeeFor(1000), 100);
+  assert.equal(hull.repairFeeFor(1999), 199);
+});
+
+test('repair fee never exceeds the documented cap', () => {
+  assert.equal(hull.repairFeeFor(500000), hull.REPAIR_FEE_CAP);
+  assert.equal(hull.repairFeeFor(10000000), 50000);
+});
+
+test('invalid and non-positive cash never produces a repair fee', () => {
+  for (const cash of [-1, 0, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    assert.equal(hull.repairFeeFor(cash), 0);
+  }
+});
+
+test('redeploy grace and field-repair delay remain aligned with gameplay docs', () => {
+  assert.equal(hull.REDEPLOY_GRACE_MS, 5000);
+  assert.equal(hull.HULL_REGEN_DELAY_MS, 6000);
+  assert.equal(hull.HULL_REGEN_PER_SEC, 0.03);
+});
