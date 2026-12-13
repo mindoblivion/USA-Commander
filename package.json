@@ -1,6 +1,6 @@
 {
   "name": "usa-commander-tactical-strike-3d",
-  "description": "Real-time 3D tactical warfare simulator built with React, Three.js, and Firebase",
+  "description": "Fictional real-time 3D tactical action game; the Android build plays fully offline with no ads, purchases, or account required",
   "private": true,
   "version": "1.0.0",
   "type": "module",
