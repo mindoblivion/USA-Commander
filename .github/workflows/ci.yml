@@ -79,6 +79,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace \
             :app:testDebugUnitTest \
+            :app:assembleDebugAndroidTest \
             :app:lintRelease \
             :app:assembleDebug \
             :app:assembleRelease \
