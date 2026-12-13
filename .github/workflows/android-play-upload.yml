@@ -58,6 +58,7 @@ jobs:
       - name: Type-check and build the Android-only offline bundle
         run: |
           npm run lint
+          npm test
           npm run build
           npm run android:sync
 
