@@ -18,3 +18,5 @@ android/local.properties
 *.keystore
 *.jks
 key.properties
+*.apk
+*.aab
