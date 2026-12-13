@@ -771,10 +771,38 @@ export default function App() {
     [activeDirectiveIndex, activeTheater.name, destructionPct, settings.overlays?.targetTelemetry, settings.commanderVoice, settings.commanderVoiceVolume, addCombatLog]
   );
 
+  // One blueprint fragment per recovered intel crate, whichever path
+  // recovered it. Auto-scrap (the default) used to mark drops collected
+  // without ever granting fragments, making blueprints unreachable.
+  const grantBlueprintFragment = useCallback(() => {
+    intelCollectedCountRef.current += 1;
+    if (intelCollectedCountRef.current >= 10) {
+      setTimeout(() => triggerUnlockMedal('intel_collector', 'Classified Collector', '📁'), 500);
+    }
+    setBlueprints((prevBp) => {
+      const uncrafted = prevBp.filter((b) => !b.crafted && b.currentFragments < b.fragmentsRequired);
+      if (uncrafted.length === 0) return prevBp;
+      const targetBp = uncrafted[Math.floor(Math.random() * uncrafted.length)];
+      addCombatLog(`📁 RECOVERED BLUEPRINT FRAGMENT for ${targetBp.codename}!`);
+      return prevBp.map((b) =>
+        b.id === targetBp.id ? { ...b, currentFragments: b.currentFragments + 1 } : b
+      );
+    });
+  }, [addCombatLog, triggerUnlockMedal]);
+
+  // War Chest cash earned inside the 3D scene (turret patrol kills, outpost
+  // dividends) — logs used to claim these amounts without paying them.
+  const handleCashReward = useCallback((amount: number) => {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    setCash((prev) => prev + amount);
+    setTotalDevastationCash((prev) => prev + amount);
+  }, []);
+
   // LAUNCH AIRSTRIKE / BOMB DROP
   const handleLaunchStrike = useCallback(
     (worldX: number, worldZ: number) => {
       if (paused || vehicleDestroyed || victoryOpen) return;
+      if (!activeAsset.unlocked) return;
       if (activeAsset.currentCooldown > 0) {
         soundEngine.playRadioClick();
         return;
@@ -851,6 +879,7 @@ export default function App() {
 
                 if (settings.overlays?.autoScrapRecovery ?? true) {
                   setCash((c) => c + newIntel.value);
+                  grantBlueprintFragment();
                   soundEngine.playLootChime(
                     rarity === 'commander'
                       ? 'mythic'
@@ -947,6 +976,7 @@ export default function App() {
       activeTheater.name,
       destructionPct,
       settings.overlays?.autoScrapRecovery,
+      grantBlueprintFragment,
       settings.overlays?.targetTelemetry,
       settings.commanderVoice,
       settings.commanderVoiceVolume,
@@ -967,21 +997,7 @@ export default function App() {
           soundEngine.playCashEarned();
           addCombatLog(`Recovered ${item.title} for +$${reward.toLocaleString()} War Chest bounty.`);
 
-          intelCollectedCountRef.current += 1;
-          if (intelCollectedCountRef.current >= 10) {
-            setTimeout(() => triggerUnlockMedal('intel_collector', 'Classified Collector', '📁'), 500);
-          }
-
-          // Add Blueprint Fragment
-          setBlueprints((prevBp) => {
-            const uncrafted = prevBp.filter((b) => !b.crafted && b.currentFragments < b.fragmentsRequired);
-            if (uncrafted.length === 0) return prevBp;
-            const targetBp = uncrafted[Math.floor(Math.random() * uncrafted.length)];
-            addCombatLog(`📁 RECOVERED BLUEPRINT FRAGMENT for ${targetBp.codename}!`);
-            return prevBp.map((b) =>
-              b.id === targetBp.id ? { ...b, currentFragments: b.currentFragments + 1 } : b
-            );
-          });
+          grantBlueprintFragment();
 
           return { ...item, collected: true };
         }
@@ -1053,14 +1069,14 @@ export default function App() {
     } else if (bp.specialType === 'railgun_tank') {
       setVehicleUpgrades((prev) => ({
         ...prev,
-        unlockedVehicles: [...prev.unlockedVehicles, 'sr72_orbital'],
+        unlockedVehicles: prev.unlockedVehicles.includes('sr72_orbital') ? prev.unlockedVehicles : [...prev.unlockedVehicles, 'sr72_orbital'],
         activeVehicleId: 'sr72_orbital'
       }));
       addCombatLog('CRAFTED EXPERIMENTAL VEHICLE: Hypersonic Railgun Super-Tank deployed to Hangar!');
     } else if (bp.specialType === 'emp_pulse') {
       setVehicleUpgrades((prev) => ({
         ...prev,
-        unlockedVehicles: [...prev.unlockedVehicles, 'stryker'],
+        unlockedVehicles: prev.unlockedVehicles.includes('stryker') ? prev.unlockedVehicles : [...prev.unlockedVehicles, 'stryker'],
         activeVehicleId: 'stryker'
       }));
       addCombatLog('CRAFTED EXPERIMENTAL VEHICLE: EMP Pulse Generator Truck ready!');
@@ -1399,6 +1415,8 @@ export default function App() {
           hullPct={(hull / maxHull) * 100}
           inputLocked={vehicleDestroyed || paused || victoryOpen || hangarOpen || theaterModalOpen || settingsOpen || achievementsOpen || howToOpen}
           respawnToken={respawnToken}
+          calibrations={calibrations}
+          onCashReward={handleCashReward}
         />
         </React.Suspense>
 
@@ -1597,6 +1615,8 @@ export default function App() {
         vehicleUpgrades={vehicleUpgrades}
         cash={cash}
         totalDestructionCash={totalDevastationCash}
+        blueprints={blueprints}
+        onCraftBlueprint={handleCraftBlueprint}
         onUpgradeAsset={handleUpgradeAsset}
         onUnlockAsset={handleUnlockAsset}
         onSelectVehicle={handleSelectVehicle}
