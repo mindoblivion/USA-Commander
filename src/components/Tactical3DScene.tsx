@@ -36,6 +36,20 @@ const KENNEY_PROPS: { url: string; length: number; spots: [number, number, numbe
   { url: '/models/kenney/wood-structure.glb', length: 4.0, spots: [[-34, 28, 0.4], [34, -28, 0.4]] },
   { url: '/models/kenney/detail-rocks.glb', length: 2.6, spots: [[-40, -10, 0], [40, 12, 1.5], [-6, 38, 0.7]] },
 ];
+
+// Original checkpoint set pieces (2026-12-13, Blender-scripted, owned
+// outright; see LICENSES.md). Same decor-only contract as KENNEY_PROPS:
+// bbox-normalised, cloned per spot, silent fallback, no collision/damage/
+// save impact. barrier_arm_pivot / dish_pivot clips ship in the GLBs but
+// are intentionally not played by this loader (static dressing).
+const CHECKPOINT_PROPS: { url: string; length: number; spots: [number, number, number][] }[] = [
+  { url: '/models/checkpoint/checkpoint_arch.glb', length: 6.0, spots: [[-14.5, 9, 0.3], [20, -4, -0.4]] },
+  { url: '/models/checkpoint/guard_booth.glb', length: 2.5, spots: [[-21, 14, 0.3], [25, -19, -0.4], [11, -34, 1.2]] },
+  { url: '/models/checkpoint/sandbag_wall.glb', length: 4.4, spots: [[-17, 0.5, 0.3], [17, -13, -0.4], [8, -37, 1.2]] },
+  { url: '/models/checkpoint/supply_crate_stack.glb', length: 3.0, spots: [[-30, 15, 0.5], [30, -15, -0.5]] },
+  { url: '/models/checkpoint/fuel_drum_cluster.glb', length: 2.4, spots: [[-24, 24, 0.4], [24, -24, -0.4], [-2, -40, 0.9]] },
+  { url: '/models/checkpoint/radar_mast.glb', length: 2.2, spots: [[-36, 32, 0.4], [36, -32, -2.3]] },
+];
 import {
   CombatTheater,
   DestructibleTarget,
@@ -956,7 +970,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
     // failures are silent so the scene never depends on these files.
     {
       const propLoader = new GLTFLoader();
-      KENNEY_PROPS.forEach((prop) => {
+      [...KENNEY_PROPS, ...CHECKPOINT_PROPS].forEach((prop) => {
         propLoader.load(prop.url, (gltf: any) => {
           const base = gltf.scene as THREE.Group;
           const box = new THREE.Box3().setFromObject(base);
