@@ -728,7 +728,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   Privacy policy: https://mindoblivion.github.io/game-privacy/usa-commander/ · Contact: phatass731@gmail.com
                 </div>
                 <div className="mt-2 text-[10px] text-slate-400">
-                  Open-source software: React, React DOM, Three.js and Capacitor (MIT License); Lucide icons and canvas-confetti (ISC License); tslib (0BSD License). Full license ledger: LICENSES.md in the project repository.
+                  Open-source software: React, React DOM, Three.js and Capacitor (MIT License); Lucide icons and canvas-confetti (ISC License); tslib (0BSD License). Full license ledger: LICENSES.md in the project repository. Checkpoint/roadblock props by Kenney (www.kenney.nl), CC0 1.0 — credit not required, given as thanks.
                 </div>
               </div>
               <div className="p-4 rounded-xl bg-rose-950/20 border border-rose-900/30 flex items-center justify-between">

@@ -11,6 +11,31 @@ import a10ModelUrl from '/models/va10_thunderhog.glb?url';
 import b2ModelUrl from '/models/sb2_phantomwing.glb?url';
 import ac130ModelUrl from '/models/ag130_specter_gunship.glb?url';
 import sr72ModelUrl from '/models/hx72_nightdart.glb?url';
+
+// Kenney CC0 checkpoint / roadblock dressing (2026-12-13). Packs verified
+// CC0 on their kenney.nl pages and in each zip's License.txt: City Kit
+// (Roads), Car Kit, Tower Defense Kit. Attribution not required; credited
+// in Settings > Compliance & Legal and LICENSES.md. Decor only: no
+// collision, damage or save state, so gameplay is unchanged if a model
+// fails to load. `length` is the target longest horizontal footprint in
+// metres (Kenney kits ship at differing native scales, so each model is
+// bbox-normalised on load); placements are fixed/deterministic.
+const KENNEY_PROPS: { url: string; length: number; spots: [number, number, number][] }[] = [
+  { url: '/models/kenney/construction-barrier.glb', length: 2.4, spots: [[-16, 4, 0.3], [-13.4, 5.2, 0.3], [18, -8, -0.4], [20.6, -9.2, -0.4], [4, -30, 1.2]] },
+  { url: '/models/kenney/construction-cone.glb', length: 0.7, spots: [[-18, 2, 0], [-11, 7, 0], [16, -6, 0], [23, -11, 0], [2, -27, 0], [7, -33, 0]] },
+  { url: '/models/kenney/construction-fence.glb', length: 3.2, spots: [[-24, 16, 0.8], [24, -16, 0.8], [4, -44, 0]] },
+  { url: '/models/kenney/construction-light.glb', length: 1.1, spots: [[-15, 8, 0.6], [19, -12, -0.6]] },
+  { url: '/models/kenney/road-sign-stop.glb', length: 0.9, spots: [[-19, 6, 0.3], [15, -10, -0.4]] },
+  { url: '/models/kenney/road-sign-warning.glb', length: 0.9, spots: [[-8, 0, 0.3], [26, -4, -0.4]] },
+  { url: '/models/kenney/traffic-light.glb', length: 1.0, spots: [[-10, 10, 0.3], [12, -14, -0.4]] },
+  { url: '/models/kenney/dumpster.glb', length: 2.2, spots: [[-32, 18, 0.5], [32, -18, -0.5], [14, -42, 0.2]] },
+  { url: '/models/kenney/light-square.glb', length: 1.0, spots: [[-26, 26, 0.8], [26, -26, -2.3]] },
+  { url: '/models/kenney/debris-tire.glb', length: 0.9, spots: [[-12, 2, 0], [21, -6, 1], [6, -35, 2]] },
+  { url: '/models/kenney/sedan.glb', length: 4.4, spots: [[-20, 10, 1.1]] },
+  { url: '/models/kenney/truck-flat.glb', length: 5.6, spots: [[22, -14, -0.7]] },
+  { url: '/models/kenney/wood-structure.glb', length: 4.0, spots: [[-34, 28, 0.4], [34, -28, 0.4]] },
+  { url: '/models/kenney/detail-rocks.glb', length: 2.6, spots: [[-40, -10, 0], [40, 12, 1.5], [-6, 38, 0.7]] },
+];
 import {
   CombatTheater,
   DestructibleTarget,
@@ -924,6 +949,35 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
       road.receiveShadow = true;
       scene.add(road);
     });
+
+
+    // Kenney CC0 roadblock/checkpoint dressing (decor only, see
+    // KENNEY_PROPS). Each model loads once and is cloned per spot;
+    // failures are silent so the scene never depends on these files.
+    {
+      const propLoader = new GLTFLoader();
+      KENNEY_PROPS.forEach((prop) => {
+        propLoader.load(prop.url, (gltf: any) => {
+          const base = gltf.scene as THREE.Group;
+          const box = new THREE.Box3().setFromObject(base);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const footprint = Math.max(size.x, size.z);
+          if (!(footprint > 0.001)) return;
+          const scale = prop.length / footprint;
+          prop.spots.forEach(([x, z, rotY]) => {
+            const inst = base.clone(true);
+            inst.scale.setScalar(scale);
+            inst.position.set(x, -box.min.y * scale, z);
+            inst.rotation.y = rotY;
+            inst.traverse((node: any) => {
+              if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
+            });
+            scene.add(inst);
+          });
+        }, undefined, () => { /* decor only: ignore load failure */ });
+      });
+    }
 
     // Clean up old military assets upon reload
     samLaunchersRef.current.forEach((l) => scene.remove(l.mesh));
