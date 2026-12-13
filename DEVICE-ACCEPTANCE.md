@@ -2,7 +2,7 @@
 
 **Candidate:** production-signed release build from `main`  
 **Package:** `com.phatass.usacommander`  
-**Status:** not yet device-tested. Latest CI rehearsal: [run 49072715778](https://github.com/mindoblivion/USA-Commander/actions/runs/49072715778), commit `f8065af4`, version `1.0` / code `1`. [Download CI-only artifact 16659180579](https://github.com/mindoblivion/USA-Commander/actions/runs/49072715778/artifacts/16659180579). CI completed successfully; the artifact is signed with an ephemeral key and is for disposable device QA only. Never upload it to Play.
+**Status:** not yet device-tested. Latest full CI/rehearsal: [run 49077560918](https://github.com/mindoblivion/USA-Commander/actions/runs/49077560918), commit `e0c50f9d`, version `1.0` / code `1`. [Download CI-only artifact 16660494372](https://github.com/mindoblivion/USA-Commander/actions/runs/49077560918/artifacts/16660494372). The run passed the expanded 16-test Node regression suite, Android unit tests, release lint, debug/release APK+AAB packaging, Firebase absence, signer verification, 16 KB checks and offline merged-manifest assertion. The artifact is signed with an ephemeral key and is for disposable device QA only. Never upload it to Play.
 
 ## Install and launch
 
