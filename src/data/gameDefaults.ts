@@ -5,7 +5,6 @@ import {
   CommanderDirective, 
   StrikeAsset,
   VehicleCatalogItem,
-  VehicleModelType,
   VehicleUpgradeState
 } from '../types/game';
 
