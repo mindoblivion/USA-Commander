@@ -39,6 +39,9 @@ jobs:
       - name: Type-check
         run: npm run lint
 
+      - name: Test save migration and corruption recovery
+        run: npm test
+
       - name: Build web version
         run: npm run build
 
