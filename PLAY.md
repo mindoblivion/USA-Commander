@@ -10,7 +10,7 @@
 
 ## Build
 
-Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Latest CI run [49043039418](https://github.com/mindoblivion/USA-Commander/actions/runs/49043039418) passed web typecheck/build, Android-only sync, Firebase-absence check, Gradle unit tests, release lint, debug and release APKs, release AAB, AAB/APK ephemeral signer checks, 16 KB ELF + APK ZIP alignment, and the merged-manifest no-INTERNET check. [CI-only artifact](https://github.com/mindoblivion/USA-Commander/actions/runs/49043039418/artifacts/16646265816) is signed with an ephemeral key and is not a Play upload candidate.
+Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Latest CI run [49072715778](https://github.com/mindoblivion/USA-Commander/actions/runs/49072715778) passed after the device-QA documentation refresh; it produced [CI-only artifact 16659180579](https://github.com/mindoblivion/USA-Commander/actions/runs/49072715778/artifacts/16659180579), signed with an ephemeral key and not a Play upload candidate. The full Android release gate suite previously passed on run 49043039418, including Android-only sync, Firebase-absence check, Gradle unit tests, release lint, debug/release APK+AAB builds, ephemeral signer checks, 16 KB alignment and merged-manifest no-INTERNET validation.
 
 ```bash
 npm ci
