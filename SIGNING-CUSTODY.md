@@ -1,6 +1,6 @@
 # USA Commander — Android signing custody
 
-**Reviewed:** December 12, 2026  
+**Reviewed:** December 13, 2026  
 **Package:** `com.phatass.usacommander`  
 **Status:** No production upload keystore or certificate fingerprint is present in the repository. Production signing is not yet verified.
 
@@ -34,7 +34,7 @@ The workflow restores the key to the ephemeral runner and passes these environme
 - `KEY_ALIAS`
 - `KEY_PASSWORD`
 
-The Gradle release build is signed only when all four values are present. Without them, CI intentionally creates an unsigned release AAB. A debug APK or unsigned CI AAB is never a Play upload candidate.
+The production workflow requires **all five repository secrets** above before it starts. The first four provide the keystore and Gradle signing inputs; the fifth is the independent expected-certificate fingerprint used to verify both the AAB and APK. The Gradle release build receives four environment values (`KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Without all five secrets, the manual production workflow must not be dispatched. A debug APK or unsigned/ephemeral-key CI AAB is never a Play upload candidate.
 
 ## Release identity
 
