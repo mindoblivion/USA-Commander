@@ -72,5 +72,5 @@ for (const [kit, models] of Object.entries(KITS)) {
     const modelPath = path.join(ROOT, 'public/models/kenney', model);
     await rewriteGlbTexture(modelPath, `Textures/${textureName}`);
   }
-  process.stdout.write(`Imported ${kit} 256x256 colormap and rewired ${models.length} GLB models.\\n`);
+  process.stdout.write(`Imported ${kit} ${width}x${height} colormap and rewired ${models.length} GLB models.\n`);
 }
