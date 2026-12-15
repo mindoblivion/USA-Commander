@@ -284,12 +284,15 @@ class SoundEngine {
       this.initContext();
       if (!this.ctx || !this.sfxGain) return;
       const now = this.ctx.currentTime;
+      const safeIntensity = Number.isFinite(intensity)
+        ? Math.max(0.25, Math.min(2.0, intensity))
+        : 1.0;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(180 * intensity, now);
+      osc.frequency.setValueAtTime(180 * safeIntensity, now);
       osc.frequency.exponentialRampToValueAtTime(45, now + 0.22);
-      gain.gain.setValueAtTime(0.5 * intensity, now);
+      gain.gain.setValueAtTime(Math.min(0.5 * safeIntensity, 0.85), now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
       osc.connect(gain); gain.connect(this.sfxGain);
       osc.start(now); osc.stop(now + 0.25);
