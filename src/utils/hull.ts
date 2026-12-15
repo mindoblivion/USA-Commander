@@ -13,7 +13,8 @@ export const REPAIR_FEE_CAP = 50000;
 
 export function maxHullFor(catalog: VehicleCatalogItem[], upgrades: VehicleUpgradeState): number {
   const base = catalog.find((v) => v.id === upgrades.activeVehicleId)?.armor ?? 1000;
-  const lvl = Math.min(5, Math.max(1, Math.round(upgrades.armorLevel || 1)));
+  const rawLevel = upgrades.armorLevel;
+  const lvl = Number.isFinite(rawLevel) ? Math.min(5, Math.max(1, Math.round(rawLevel))) : 1;
   return Math.round(base * ARMOR_LEVEL_MULTIPLIER[lvl - 1]);
 }
 
