@@ -32,8 +32,31 @@ const HOUSE_SHUTTER_COLORS = [
   '#881337'  // Cabernet Red
 ];
 
+/** Stable 32-bit seed derived from a theater id (FNV-1a). */
+function theaterSeed(id: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i += 1) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/** Deterministic generator: generated dressing is identical on every load. */
+function createSeededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export function generateTheaterTargets(theater: CombatTheater): DestructibleTarget[] {
   const targets: DestructibleTarget[] = [];
+  const random = createSeededRandom(theaterSeed(theater.id));
 
   const isDesert = theater.id === 'desert_shield';
   const isAirDefense = theater.id === 'vantor_vault';
@@ -397,8 +420,8 @@ export function generateTheaterTargets(theater: CombatTheater): DestructibleTarg
       value: 12000,
       color: p % 2 === 0 ? '#38bdf8' : '#ef4444',
       isPedestrian: true,
-      walkDir: Math.random() * Math.PI * 2,
-      walkSpeed: 0.8 + Math.random() * 0.8
+      walkDir: random() * Math.PI * 2,
+      walkSpeed: 0.8 + random() * 0.8
     });
   }
 
