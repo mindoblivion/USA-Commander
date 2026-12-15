@@ -7,6 +7,10 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
+  private musicTimer: number | null = null;
+  private musicScene: 'title' | 'gameplay' = 'title';
+  private musicStep = 0;
   private isMuted: boolean = false;
   private masterVol: number = 0.8;
   private sfxVol: number = 0.85;
@@ -18,14 +22,62 @@ class SoundEngine {
         this.ctx = new AudioCtx();
         this.masterGain = this.ctx.createGain();
         this.sfxGain = this.ctx.createGain();
+        this.musicGain = this.ctx.createGain();
         this.masterGain.connect(this.ctx.destination);
         this.sfxGain.connect(this.masterGain);
+        this.musicGain.gain.value = this.isMuted ? 0 : 0.055;
+        this.musicGain.connect(this.masterGain);
         this.updateVolumes(this.masterVol, this.sfxVol);
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
+  }
+
+  /** Start the original 16-bit tactical soundtrack at a deliberately low mix level. */
+  public startMusic(scene: 'title' | 'gameplay') {
+    this.initContext();
+    if (!this.ctx || !this.musicGain) return;
+    this.musicScene = scene;
+    this.musicStep = 0;
+    if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
+    const title = [392, 493.88, 587.33, 698.46, 783.99, 698.46, 587.33, 493.88,
+      440, 523.25, 659.25, 783.99, 698.46, 587.33, 493.88, 392];
+    const gameplay = [146.83, 196, 220, 293.66, 261.63, 220, 196, 164.81,
+      146.83, 174.61, 220, 261.63, 220, 196, 174.61, 146.83];
+    this.musicTimer = window.setInterval(() => {
+      if (!this.ctx || !this.musicGain || this.isMuted || this.ctx.state !== 'running') return;
+      const notes = this.musicScene === 'title' ? title : gameplay;
+      const step = this.musicStep++ % notes.length;
+      const now = this.ctx.currentTime;
+      const note = notes[step];
+      const lead = this.ctx.createOscillator();
+      const leadGain = this.ctx.createGain();
+      lead.type = 'square';
+      lead.frequency.setValueAtTime(note, now);
+      leadGain.gain.setValueAtTime(0.0001, now);
+      leadGain.gain.linearRampToValueAtTime(0.028, now + 0.012);
+      leadGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      lead.connect(leadGain); leadGain.connect(this.musicGain);
+      lead.start(now); lead.stop(now + 0.27);
+      if (step % 2 === 0) {
+        const bass = this.ctx.createOscillator();
+        const bassGain = this.ctx.createGain();
+        bass.type = 'triangle';
+        bass.frequency.setValueAtTime(note / 2, now);
+        bassGain.gain.setValueAtTime(0.0001, now);
+        bassGain.gain.linearRampToValueAtTime(0.022, now + 0.01);
+        bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+        bass.connect(bassGain); bassGain.connect(this.musicGain);
+        bass.start(now); bass.stop(now + 0.34);
+      }
+    }, 300);
+  }
+
+  public stopMusic() {
+    if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
+    this.musicTimer = null;
   }
 
   public updateVolumes(master: number, sfx: number) {
@@ -43,6 +95,9 @@ class SoundEngine {
     this.isMuted = mute;
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(mute ? 0 : this.masterVol, this.ctx.currentTime);
+    }
+    if (this.musicGain && this.ctx) {
+      this.musicGain.gain.setValueAtTime(mute ? 0 : 0.055, this.ctx.currentTime);
     }
   }
 
