@@ -153,8 +153,20 @@ export default function App() {
   // from SFX and mixed at a much lower gain so explosions/radio remain clear.
   useEffect(() => {
     soundEngine.startMusic(inGame ? 'gameplay' : 'title');
+    if (inGame) return () => soundEngine.stopMusic();
+
+    // Browsers require a user gesture before audible Web Audio playback.
+    const unlockTitleMusic = () => {
+      soundEngine.startMusic('title');
+      window.removeEventListener('pointerdown', unlockTitleMusic);
+      window.removeEventListener('keydown', unlockTitleMusic);
+    };
+    window.addEventListener('pointerdown', unlockTitleMusic, { once: true });
+    window.addEventListener('keydown', unlockTitleMusic, { once: true });
     return () => {
-      if (!inGame) soundEngine.stopMusic();
+      window.removeEventListener('pointerdown', unlockTitleMusic);
+      window.removeEventListener('keydown', unlockTitleMusic);
+      soundEngine.stopMusic();
     };
   }, [inGame]);
 
