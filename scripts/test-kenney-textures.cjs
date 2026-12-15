@@ -32,8 +32,8 @@ for (const [kit, models] of Object.entries(kits)) {
     assert.ok(fs.existsSync(texturePath), `Missing ${texturePath}`);
     const png = fs.readFileSync(texturePath);
     assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a', 'texture must be PNG');
-    assert.equal(png.readUInt32BE(16), 256, 'texture width must be 256');
-    assert.equal(png.readUInt32BE(20), 256, 'texture height must be 256');
+    assert.equal(png.readUInt32BE(16), 512, 'texture width must be 512');
+    assert.equal(png.readUInt32BE(20), 512, 'texture height must be 512');
 
     for (const model of models) {
       const gltf = readGlbJson(path.join(base, model));
