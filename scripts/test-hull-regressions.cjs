@@ -41,6 +41,12 @@ test('unknown active vehicle safely uses the base hull fallback', () => {
   assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'missing', armorLevel: 1 }), 1000);
 });
 
+test('non-finite armor levels safely fall back to the base armor tier', () => {
+  for (const armorLevel of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'jeep', armorLevel }), 1200);
+  }
+});
+
 test('repair fee is ten percent rounded down', () => {
   assert.equal(hull.repairFeeFor(999), 99);
   assert.equal(hull.repairFeeFor(1000), 100);
