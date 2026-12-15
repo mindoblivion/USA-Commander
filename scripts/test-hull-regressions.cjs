@@ -42,7 +42,10 @@ test('unknown active vehicle safely uses the base hull fallback', () => {
 });
 
 test('non-finite armor levels safely fall back to the base armor tier', () => {
-  for (const armorLevel of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+  for (const armorLevel of [
+    Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY,
+    undefined, null, '3'
+  ]) {
     assert.equal(hull.maxHullFor(catalog, { activeVehicleId: 'jeep', armorLevel }), 1200);
   }
 });
