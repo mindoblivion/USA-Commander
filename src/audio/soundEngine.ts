@@ -55,7 +55,12 @@ class SoundEngine {
       if (!this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
-      const duration = 0.8 + intensity * 0.9;
+      // Bound caller-supplied intensity so overlapping cinematic blasts do
+      // not create excessive peak gain or unbounded audio-buffer work.
+      const safeIntensity = Number.isFinite(intensity)
+        ? Math.max(0.25, Math.min(2.5, intensity))
+        : 1.0;
+      const duration = 0.8 + safeIntensity * 0.9;
 
       // 1. Noise buffer for explosion crunch
       const bufferSize = this.ctx.sampleRate * duration;
@@ -71,11 +76,11 @@ class SoundEngine {
       // Lowpass filter for deep blast
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(450 * intensity, now);
+      filter.frequency.setValueAtTime(450 * safeIntensity, now);
       filter.frequency.exponentialRampToValueAtTime(40, now + duration);
 
       const noiseGain = this.ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.7 * intensity, now);
+      noiseGain.gain.setValueAtTime(Math.min(0.7 * safeIntensity, 0.85), now);
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       noise.connect(filter);
@@ -89,10 +94,10 @@ class SoundEngine {
       const subOsc = this.ctx.createOscillator();
       const subGain = this.ctx.createGain();
       subOsc.type = 'sine';
-      subOsc.frequency.setValueAtTime(140 * intensity, now);
+      subOsc.frequency.setValueAtTime(140 * safeIntensity, now);
       subOsc.frequency.exponentialRampToValueAtTime(32, now + 0.4);
 
-      subGain.gain.setValueAtTime(0.9 * intensity, now);
+      subGain.gain.setValueAtTime(Math.min(0.9 * safeIntensity, 0.95), now);
       subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
 
       subOsc.connect(subGain);
