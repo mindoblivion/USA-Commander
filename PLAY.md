@@ -10,7 +10,7 @@
 
 ## Build
 
-Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Latest CI run [49072715778](https://github.com/mindoblivion/USA-Commander/actions/runs/49072715778) passed after the device-QA documentation refresh; it produced [CI-only artifact 16659180579](https://github.com/mindoblivion/USA-Commander/actions/runs/49072715778/artifacts/16659180579), signed with an ephemeral key and not a Play upload candidate. The full Android release gate suite previously passed on run 49043039418, including Android-only sync, Firebase-absence check, Gradle unit tests, release lint, debug/release APK+AAB builds, ephemeral signer checks, 16 KB alignment and merged-manifest no-INTERNET validation.
+Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Latest post-merge main CI [49651098423](https://github.com/mindoblivion/USA-Commander/actions/runs/49651098423) passed type-check, save/hull/asset regression tests, web build, Android-only sync, Firebase-absence scan, Android unit tests, release lint, debug/release APK+AAB builds, ephemeral signer verification, 16 KB checks and merged-manifest no-INTERNET validation. This run includes the merged Kenney colormap repair (commit `5575b9c8`): three per-kit CC0 palette images were restored and all 14 affected GLB references repaired. Artifact [16932675725](https://github.com/mindoblivion/USA-Commander/actions/runs/49651098423/artifacts/16932675725) is signed with an ephemeral CI key and is **NOT FOR PLAY**; the production-key upload workflow must create a separate candidate.
 
 ```bash
 npm ci
