@@ -149,6 +149,15 @@ export default function App() {
   const saveErrorWarnedRef = useRef<boolean>(false);
   const cloudAppliedForRef = useRef<string>('');
 
+  // Distinct 16-bit title and gameplay themes. Music is routed separately
+  // from SFX and mixed at a much lower gain so explosions/radio remain clear.
+  useEffect(() => {
+    soundEngine.startMusic(inGame ? 'gameplay' : 'title');
+    return () => {
+      if (!inGame) soundEngine.stopMusic();
+    };
+  }, [inGame]);
+
   // Warm the 3D scene chunk while the title screen is up.
   useEffect(() => {
     const preload = () => { void load3DScene().catch(() => {}); };
