@@ -42,5 +42,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/models/kenney
+          if git diff --cached --quiet; then
+            echo "No generated asset changes to commit."
+            exit 0
+          fi
           git commit -m "fix(assets): restore per-kit Kenney colormaps"
+          # Another queued run may have committed the same generated assets.
+          # Rebase before pushing so concurrent runs do not fail with non-fast-forward.
+          git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
