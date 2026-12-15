@@ -63,7 +63,7 @@ for (const [kit, models] of Object.entries(KITS)) {
   }
   const width = texture.readUInt32BE(16);
   const height = texture.readUInt32BE(20);
-  if (width !== 256 || height !== 256) {
+  if (width !== 512 || height !== 512) {
     throw new Error(`Unexpected ${kit} colormap dimensions: ${width}x${height}`);
   }
   const textureName = `${kit}-colormap.png`;
