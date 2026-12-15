@@ -1,0 +1,43 @@
+name: Import Kenney colormap sidecars
+
+on:
+  push:
+    branches: [fix/kenney-colormap-sidecars]
+    paths:
+      - ".github/workflows/import-kenney-colormaps.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kenney-colormap-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Download pinned CC0 Kenney palettes and rewrite model sidecars
+        run: npm run assets:kenney
+      - name: Verify model texture references
+        run: npm test
+      - name: Type-check and production build
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+      - name: Commit generated binary assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/models/kenney
+          git commit -m "fix(assets): restore per-kit Kenney colormaps"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
