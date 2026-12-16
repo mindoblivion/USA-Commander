@@ -184,12 +184,13 @@ test("audio volume normalization clamps finite inputs and preserves safe values 
   assert.equal(normalizeAudioVolume(3, 0.8), 1);
   assert.equal(normalizeAudioVolume(Number.NaN, 0.35), 0.35);
   assert.equal(normalizeAudioVolume(Number.POSITIVE_INFINITY, 0.2), 0.2);
+  assert.equal(normalizeAudioVolume(Number.NEGATIVE_INFINITY, 0.6), 0.6);
 });
 
 
 test("live output gains use normalized values instead of raw NaN or Infinity inputs", async () => {
   const { getAudioOutputGains } = await import("../src/audio/audioUtils.js");
-  assert.deepEqual(getAudioOutputGains(Number.NaN, Number.POSITIVE_INFINITY, false, false, 0.35, 0.2), {
+  assert.deepEqual(getAudioOutputGains(Number.NaN, Number.NEGATIVE_INFINITY, false, false, 0.35, 0.2), {
     master: 0.35, sfx: 0.2, normalizedMaster: 0.35, normalizedSfx: 0.2,
   });
   assert.deepEqual(getAudioOutputGains(3, -2, false, false), {
