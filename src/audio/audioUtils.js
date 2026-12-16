@@ -10,9 +10,9 @@ export function normalizeAudioVolume(value, fallback = 0) {
 
 
 /** Return safe live output gains after normalization and lifecycle/mute gating. */
-export function getAudioOutputGains(master, sfx, muted = false, backgrounded = false) {
-  const safeMaster = normalizeAudioVolume(master, 0);
-  const safeSfx = normalizeAudioVolume(sfx, 0);
+export function getAudioOutputGains(master, sfx, muted = false, backgrounded = false, masterFallback = 0, sfxFallback = 0) {
+  const safeMaster = normalizeAudioVolume(master, masterFallback);
+  const safeSfx = normalizeAudioVolume(sfx, sfxFallback);
   return {
     master: muted || backgrounded ? 0 : safeMaster,
     sfx: backgrounded ? 0 : safeSfx,
