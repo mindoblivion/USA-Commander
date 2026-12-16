@@ -37,6 +37,9 @@ class SoundEngine {
   }
 
   private initContext() {
+    // Do not create/resume an AudioContext while the host is backgrounded.
+    // This also protects SFX paths, not just the music scheduler.
+    if (this.hostBackgrounded || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
