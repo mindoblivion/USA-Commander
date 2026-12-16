@@ -27,7 +27,7 @@ import {
   INITIAL_STRIKE_ASSETS,
   VEHICLE_CATALOG_ITEMS
 } from './data/gameDefaults';
-import { maxHullFor, repairFeeFor, canRegenerateHull, HULL_REGEN_DELAY_MS, HULL_REGEN_PER_SEC, REDEPLOY_GRACE_MS } from './utils/hull';
+import { maxHullFor, repairFeeFor, canRegenerateHull, HULL_REGEN_PER_SEC, REDEPLOY_GRACE_MS } from './utils/hull';
 import { generateTheaterTargets } from './utils/theaterGenerator';
 import { soundEngine } from './audio/soundEngine';
 import { BootSplashScreen } from './components/BootSplashScreen';
