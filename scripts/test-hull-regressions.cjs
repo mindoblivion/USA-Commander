@@ -72,3 +72,14 @@ test('redeploy grace and field-repair delay remain aligned with gameplay docs', 
   assert.equal(hull.HULL_REGEN_DELAY_MS, 6000);
   assert.equal(hull.HULL_REGEN_PER_SEC, 0.03);
 });
+
+test('field repairs only run during active foreground gameplay', () => {
+  const eligible = [true, false, false, false, 6000];
+  assert.equal(hull.canRegenerateHull(...eligible), true);
+  assert.equal(hull.canRegenerateHull(false, false, false, false, 6000), false, 'title screen');
+  assert.equal(hull.canRegenerateHull(true, true, false, false, 6000), false, 'manual pause');
+  assert.equal(hull.canRegenerateHull(true, false, true, false, 6000), false, 'background');
+  assert.equal(hull.canRegenerateHull(true, false, false, true, 6000), false, 'destroyed vehicle');
+  assert.equal(hull.canRegenerateHull(true, false, false, false, 5999), false, 'repair delay');
+  assert.equal(hull.canRegenerateHull(true, false, false, false, Number.NaN), false, 'invalid elapsed time');
+});
