@@ -2091,6 +2091,21 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      explosionsRef.current.forEach((effect) => {
+        scene.remove(effect.group);
+        disposeTransientObject(effect.group);
+      });
+      explosionsRef.current.length = 0;
+      debrisListRef.current.forEach((chunk) => {
+        scene.remove(chunk.mesh);
+        disposeTransientObject(chunk.mesh);
+      });
+      debrisListRef.current.length = 0;
+      firePoolsRef.current.forEach((pool) => {
+        scene.remove(pool.mesh);
+        disposeTransientObject(pool.mesh);
+      });
+      firePoolsRef.current.length = 0;
       renderer.dispose();
     };
   }, [theater]);
