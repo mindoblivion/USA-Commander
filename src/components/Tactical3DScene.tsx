@@ -161,6 +161,21 @@ interface DebrisChunk {
   maxAge: number;
 }
 
+const MAX_ACTIVE_EXPLOSIONS = 8;
+const MAX_ACTIVE_DEBRIS = 160;
+const MAX_ACTIVE_FIRE_POOLS = 8;
+
+/** Dispose only transient effect-owned geometry/materials before recycling them. */
+function disposeTransientObject(root: THREE.Object3D) {
+  root.traverse((node) => {
+    const renderable = node as THREE.Mesh;
+    if (renderable.geometry) renderable.geometry.dispose();
+    const material = renderable.material;
+    if (Array.isArray(material)) material.forEach((item) => item.dispose());
+    else material?.dispose();
+  });
+}
+
 // Procedural Canvas Textures for realistic architectural siding, shingles, and brick
 const textureCache = new Map<string, THREE.CanvasTexture>();
 
@@ -1407,6 +1422,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
 
         if (progress >= 1) {
           scene.remove(exp.group);
+          disposeTransientObject(exp.group);
           explosionsRef.current.splice(i, 1);
         } else {
           const scale = 1 + progress * (exp.isThunderBlast ? 32 : 12);
@@ -1433,6 +1449,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
 
         if (chunk.age >= chunk.maxAge) {
           scene.remove(chunk.mesh);
+          disposeTransientObject(chunk.mesh);
           debrisListRef.current.splice(i, 1);
         } else {
           chunk.velocity.y -= 18 * delta;
@@ -1996,6 +2013,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
 
         if (fp.age >= fp.maxAge) {
           scene.remove(fp.mesh);
+          disposeTransientObject(fp.mesh);
           firePoolsRef.current.splice(i, 1);
         }
       }
@@ -3442,6 +3460,13 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
     const count = settings.graphicsQuality === 'low' ? 6 : 14;
 
     for (let i = 0; i < count; i++) {
+      if (debrisListRef.current.length >= MAX_ACTIVE_DEBRIS) {
+        const oldest = debrisListRef.current.shift();
+        if (oldest) {
+          sceneRef.current.remove(oldest.mesh);
+          disposeTransientObject(oldest.mesh);
+        }
+      }
       const size = 0.3 + Math.random() * 0.6;
       const geo = new THREE.BoxGeometry(size, size, size);
       const mat = new THREE.MeshStandardMaterial({
@@ -3466,8 +3491,16 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
   };
 
   const trigger3DExplosion = (x: number, z: number, radius: number, isThunderBlast: boolean) => {
-    if (!sceneRef.current) return;
+    if (!sceneRef.current || !Number.isFinite(x) || !Number.isFinite(z)
+        || !Number.isFinite(radius) || radius <= 0) return;
     const scene = sceneRef.current;
+    while (explosionsRef.current.length >= MAX_ACTIVE_EXPLOSIONS) {
+      const oldest = explosionsRef.current.shift();
+      if (oldest) {
+        scene.remove(oldest.group);
+        disposeTransientObject(oldest.group);
+      }
+    }
     const group = new THREE.Group();
     group.position.set(x, 0.1, z);
 
@@ -3522,6 +3555,13 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
     // Spawn residual tactical fire pool that melts enemies — only with the
     // paid Incendiary Core calibration active (was free on every explosion).
     if (calibrationsRef.current.napalmPools) {
+    while (firePoolsRef.current.length >= MAX_ACTIVE_FIRE_POOLS) {
+      const oldest = firePoolsRef.current.shift();
+      if (oldest) {
+        scene.remove(oldest.mesh);
+        disposeTransientObject(oldest.mesh);
+      }
+    }
     const fpGeo = new THREE.CylinderGeometry(radius * 0.75, radius * 0.75, 0.15, 16);
     const fpMat = new THREE.MeshBasicMaterial({
       color: 0xef4444,
