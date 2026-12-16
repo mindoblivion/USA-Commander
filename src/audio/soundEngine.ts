@@ -32,12 +32,35 @@ class SoundEngine {
         // time can freeze while suspended, so old nodes must stay inaudible if
         // the user stops music before the next foreground resume.
         if (this.musicGain && this.ctx) this.musicGain.gain.setValueAtTime(0, this.ctx.currentTime);
+        if (this.sfxGain && this.ctx) this.sfxGain.gain.setValueAtTime(0, this.ctx.currentTime);
         try { window.speechSynthesis?.cancel(); } catch { /* speech fallback */ }
         if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => undefined);
       },
-      onForeground: () => { this.hostBackgrounded = false; },
+      onForeground: () => {
+        this.hostBackgrounded = false;
+        // Detach pre-background one-shot nodes so they cannot play on resume.
+        this.resetSfxBus();
+      },
       resumeMusic: () => this.startMusic(this.musicScene),
     });
+  }
+
+  /** Replace the SFX bus; old scheduled nodes remain attached to a silent bus. */
+  private resetSfxBus() {
+    if (!this.ctx || !this.masterGain) return;
+    try { this.sfxGain?.disconnect(); } catch { /* already detached */ }
+    this.sfxGain = this.ctx.createGain();
+    this.sfxGain.gain.setValueAtTime(this.hostBackgrounded ? 0 : this.sfxVol, this.ctx.currentTime);
+    this.sfxGain.connect(this.masterGain);
+  }
+
+  /** Replace the music bus so previously scheduled notes cannot leak into a new track. */
+  private resetMusicBus() {
+    if (!this.ctx || !this.masterGain) return;
+    try { this.musicGain?.disconnect(); } catch { /* already detached */ }
+    this.musicGain = this.ctx.createGain();
+    this.musicGain.gain.setValueAtTime(this.isMuted || !this.musicDesired || this.hostBackgrounded ? 0 : 0.055, this.ctx.currentTime);
+    this.musicGain.connect(this.masterGain);
   }
 
   private initContext() {
@@ -74,7 +97,7 @@ class SoundEngine {
     this.initContext();
     if (!this.ctx || !this.musicGain) return;
     this.musicStep = 0;
-    this.musicGain.gain.setValueAtTime(this.isMuted ? 0 : 0.055, this.ctx!.currentTime);
+    this.resetMusicBus();
     if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
     const title = [392, 493.88, 587.33, 698.46, 783.99, 698.46, 587.33, 493.88,
       440, 523.25, 659.25, 783.99, 698.46, 587.33, 493.88, 392];
@@ -124,20 +147,20 @@ class SoundEngine {
     this.masterVol = master;
     this.sfxVol = sfx;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : master, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(this.isMuted || this.hostBackgrounded ? 0 : master, this.ctx.currentTime);
     }
     if (this.sfxGain && this.ctx) {
-      this.sfxGain.gain.setValueAtTime(sfx, this.ctx.currentTime);
+      this.sfxGain.gain.setValueAtTime(this.hostBackgrounded ? 0 : sfx, this.ctx.currentTime);
     }
   }
 
   public setMute(mute: boolean) {
     this.isMuted = mute;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(mute ? 0 : this.masterVol, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(mute || this.hostBackgrounded ? 0 : this.masterVol, this.ctx.currentTime);
     }
     if (this.musicGain && this.ctx) {
-      this.musicGain.gain.setValueAtTime(mute || !this.musicDesired ? 0 : 0.055, this.ctx.currentTime);
+      this.musicGain.gain.setValueAtTime(mute || !this.musicDesired || this.hostBackgrounded ? 0 : 0.055, this.ctx.currentTime);
     }
   }
 
