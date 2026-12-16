@@ -27,7 +27,7 @@ import {
   INITIAL_STRIKE_ASSETS,
   VEHICLE_CATALOG_ITEMS
 } from './data/gameDefaults';
-import { maxHullFor, repairFeeFor, canRegenerateHull, HULL_REGEN_PER_SEC, REDEPLOY_GRACE_MS } from './utils/hull';
+import { maxHullFor, repairFeeFor, canRegenerateHull, shouldAdvanceStrikeCooldown, HULL_REGEN_PER_SEC, REDEPLOY_GRACE_MS } from './utils/hull';
 import { generateTheaterTargets } from './utils/theaterGenerator';
 import { soundEngine } from './audio/soundEngine';
 import { BootSplashScreen } from './components/BootSplashScreen';
@@ -690,9 +690,12 @@ export default function App() {
     return () => cancelAnimationFrame(animId);
   }, []);
 
-  // Cooldown timer loop
+  // Cooldowns are gameplay time, not wall-clock time: title, pause,
+  // modal and background periods must not recharge strike assets.
   useEffect(() => {
     const interval = setInterval(() => {
+      const documentHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+      if (!shouldAdvanceStrikeCooldown(inGame, paused, documentHidden, anyModalOpen)) return;
       setStrikeAssets((prevAssets) => {
         if (!prevAssets.some((asset) => asset.currentCooldown > 0)) return prevAssets;
         return prevAssets.map((asset) => {
@@ -708,7 +711,7 @@ export default function App() {
     }, 250);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [inGame, paused, anyModalOpen]);
 
   // JEEP & VEHICLE RAMMING DAMAGE HANDLER
   const handleTargetRamDamage = useCallback(
