@@ -5,21 +5,19 @@
  */
 export function attachAudioLifecycle({ windowRef, documentRef, shouldResumeMusic, stopAudio, resumeMusic }) {
   let backgrounded = false;
-  let resumePending = false;
 
   const background = () => {
     if (backgrounded) return;
     backgrounded = true;
-    resumePending = Boolean(shouldResumeMusic());
     stopAudio();
   };
 
   const foreground = () => {
     if (documentRef.visibilityState === "hidden" || !backgrounded) return;
     backgrounded = false;
-    const shouldResume = resumePending && Boolean(shouldResumeMusic());
-    resumePending = false;
-    if (shouldResume) resumeMusic();
+    // Read the current intent, not only the state at background time: a track
+    // may be selected while hidden, or explicitly stopped before foreground.
+    if (shouldResumeMusic()) resumeMusic();
   };
 
   const handleVisibility = () => {
