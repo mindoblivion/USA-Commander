@@ -2,7 +2,7 @@
 
 **Candidate:** production-signed release build from `main`  
 **Package:** `com.phatass.usacommander`  
-**Status:** not yet device-tested. Latest post-merge main CI: [run 49651098423](https://github.com/mindoblivion/USA-Commander/actions/runs/49651098423), commit `5575b9c827a1618c83868635d06bd6633d9367bd`, version `1.0` / code `1`. [Download CI-only artifact 16932675725](https://github.com/mindoblivion/USA-Commander/actions/runs/49651098423/artifacts/16932675725). The run passed type-check, save/hull/asset regression tests, web build, Android-only offline sync, Firebase-absence scan, Android unit tests, release lint, debug/release APK+AAB packaging, ephemeral signer verification, 16 KB checks and offline merged-manifest assertion. It includes the merged Kenney palette repair for all 14 affected GLB references. The artifact is signed with an ephemeral key and is for disposable device QA only. Never upload it to Play.
+**Status:** not yet device-tested. Latest main Android validation: [run 49690514084](https://github.com/mindoblivion/USA-Commander/actions/runs/49690514084), commit `fdd37fefba5963397e98a50f4363ccbae9daa5ab`, version `1.0` / code `1`. [Download CI-only artifact 16951171235](https://github.com/mindoblivion/USA-Commander/actions/runs/49690514084/artifacts/16951171235). The run passed type-check, save/hull/asset regression tests, web build, Android-only offline sync, Firebase-absence scan, Android unit tests, release lint, debug/release APK+AAB packaging, ephemeral signer verification, 16 KB checks and offline merged-manifest assertion. It includes the merged Kenney palette repair for all 14 affected GLB references. The artifact is signed with an ephemeral key and is for disposable device QA only. Never upload it to Play.
 
 ## Install and launch
 
@@ -55,3 +55,11 @@
 | Defects | ☐ Record |
 
 Release gate: no crash, save-loss, control-blocking, privacy, offline or performance blocker remains.
+
+
+## Audio and procedural combat effects
+
+- [ ] Confirm the original title theme starts on the first user gesture and switches cleanly to the tactical theme when a mission begins.
+- [ ] Confirm music remains clearly below weapon fire, explosions, impacts, alerts and UI feedback; test volume, mute and background/resume behavior.
+- [ ] Trigger strikes, air support, explosions, fire pools and debris; confirm effects are readable, bounded and do not obscure tactical controls or cause frame drops.
+- [ ] Complete a long encounter and verify transient effects are cleaned up after expiry, scene changes and app lifecycle transitions.
