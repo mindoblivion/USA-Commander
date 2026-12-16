@@ -83,3 +83,12 @@ test('field repairs only run during active foreground gameplay', () => {
   assert.equal(hull.canRegenerateHull(true, false, false, false, 5999), false, 'repair delay');
   assert.equal(hull.canRegenerateHull(true, false, false, false, Number.NaN), false, 'invalid elapsed time');
 });
+
+
+test('strike cooldowns advance only during active foreground gameplay', () => {
+  assert.equal(hull.shouldAdvanceStrikeCooldown(true, false, false, false), true);
+  assert.equal(hull.shouldAdvanceStrikeCooldown(false, false, false, false), false, 'title screen');
+  assert.equal(hull.shouldAdvanceStrikeCooldown(true, true, false, false), false, 'manual pause');
+  assert.equal(hull.shouldAdvanceStrikeCooldown(true, false, true, false), false, 'background');
+  assert.equal(hull.shouldAdvanceStrikeCooldown(true, false, false, true), false, 'modal or destroyed state');
+});
