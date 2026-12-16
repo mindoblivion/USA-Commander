@@ -89,3 +89,36 @@ test("an app initialized while hidden resumes its requested music after becoming
   assert.equal(resumes, 1);
   detach();
 });
+
+test("foreground clears host background state even when music was manually stopped", () => {
+  const windowRef = target();
+  const documentRef = target();
+  documentRef.visibilityState = "visible";
+  let musicActive = true;
+  let foregrounds = 0;
+  let resumes = 0;
+  const detach = attachAudioLifecycle({
+    windowRef, documentRef,
+    shouldResumeMusic: () => musicActive,
+    stopAudio: () => {},
+    onForeground: () => { foregrounds += 1; },
+    resumeMusic: () => { resumes += 1; },
+  });
+
+  documentRef.visibilityState = "hidden";
+  documentRef.dispatch("visibilitychange");
+  musicActive = false;
+  documentRef.visibilityState = "visible";
+  documentRef.dispatch("visibilitychange");
+  assert.equal(foregrounds, 1);
+  assert.equal(resumes, 0);
+
+  musicActive = true;
+  documentRef.visibilityState = "hidden";
+  documentRef.dispatch("visibilitychange");
+  documentRef.visibilityState = "visible";
+  documentRef.dispatch("visibilitychange");
+  assert.equal(foregrounds, 2);
+  assert.equal(resumes, 1);
+  detach();
+});
