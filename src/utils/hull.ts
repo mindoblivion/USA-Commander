@@ -41,3 +41,14 @@ export function canRegenerateHull(
     && Number.isFinite(elapsedSinceHitMs)
     && elapsedSinceHitMs >= HULL_REGEN_DELAY_MS;
 }
+
+
+/** Strike cooldowns advance only during active, unpaused, foreground gameplay. */
+export function shouldAdvanceStrikeCooldown(
+  inGame: boolean,
+  paused: boolean,
+  documentHidden: boolean,
+  modalOpen: boolean,
+): boolean {
+  return inGame && !paused && !documentHidden && !modalOpen;
+}
