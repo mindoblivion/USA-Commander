@@ -122,3 +122,57 @@ test("foreground clears host background state even when music was manually stopp
   assert.equal(resumes, 1);
   detach();
 });
+
+test("window blur stops music while visibility stays visible, and focus resumes it once", () => {
+  const windowRef = target();
+  const documentRef = target();
+  documentRef.visibilityState = "visible";
+  let musicActive = true;
+  let stops = 0;
+  let resumes = 0;
+  const detach = attachAudioLifecycle({
+    windowRef, documentRef,
+    shouldResumeMusic: () => musicActive,
+    stopAudio: () => { stops += 1; },
+    onForeground: () => {},
+    resumeMusic: () => { resumes += 1; },
+  });
+
+  windowRef.dispatch("blur");
+  documentRef.dispatch("visibilitychange");
+  windowRef.dispatch("pagehide");
+  assert.equal(stops, 1);
+  assert.equal(resumes, 0, "visible-state notifications must not undo a blur pause");
+
+  windowRef.dispatch("focus");
+  windowRef.dispatch("pageshow");
+  assert.equal(resumes, 1);
+  detach();
+  assert.equal(windowRef.count("blur"), 0);
+  assert.equal(windowRef.count("focus"), 0);
+});
+
+test("window focus while the document is hidden does not resume music", () => {
+  const windowRef = target();
+  const documentRef = target();
+  documentRef.visibilityState = "visible";
+  let resumes = 0;
+  const detach = attachAudioLifecycle({
+    windowRef, documentRef,
+    shouldResumeMusic: () => true,
+    stopAudio: () => {},
+    resumeMusic: () => { resumes += 1; },
+  });
+
+  windowRef.dispatch("blur");
+  documentRef.visibilityState = "hidden";
+  documentRef.dispatch("visibilitychange");
+  windowRef.dispatch("focus");
+  windowRef.dispatch("pageshow");
+  assert.equal(resumes, 0);
+
+  documentRef.visibilityState = "visible";
+  documentRef.dispatch("visibilitychange");
+  assert.equal(resumes, 1);
+  detach();
+});
