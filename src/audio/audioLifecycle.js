@@ -3,7 +3,7 @@
  * intentionally active before the interruption. Manual stop/mute changes can
  * cancel the pending resume through shouldResumeMusic().
  */
-export function attachAudioLifecycle({ windowRef, documentRef, shouldResumeMusic, stopAudio, resumeMusic }) {
+export function attachAudioLifecycle({ windowRef, documentRef, shouldResumeMusic, stopAudio, resumeMusic, onForeground }) {
   let backgrounded = false;
 
   const background = () => {
@@ -15,6 +15,7 @@ export function attachAudioLifecycle({ windowRef, documentRef, shouldResumeMusic
   const foreground = () => {
     if (documentRef.visibilityState === "hidden" || !backgrounded) return;
     backgrounded = false;
+    onForeground?.();
     // Read the current intent, not only the state at background time: a track
     // may be selected while hidden, or explicitly stopped before foreground.
     if (shouldResumeMusic()) resumeMusic();
