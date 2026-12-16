@@ -25,3 +25,13 @@ export function repairFeeFor(cash: number): number {
 
 /** Hostile fire is ignored for this long after a redeploy. */
 export const REDEPLOY_GRACE_MS = 5000;
+
+/** Strike cooldowns advance only while the deployed game is actively playable. */
+export function shouldAdvanceStrikeCooldown(
+  inGame: boolean,
+  paused: boolean,
+  documentHidden: boolean,
+  modalOpen: boolean,
+): boolean {
+  return inGame && !paused && !documentHidden && !modalOpen;
+}
