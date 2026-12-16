@@ -31,10 +31,8 @@ class SoundEngine {
         try { window.speechSynthesis?.cancel(); } catch { /* speech fallback */ }
         if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => undefined);
       },
-      resumeMusic: () => {
-        this.hostBackgrounded = false;
-        this.startMusic(this.musicScene);
-      },
+      onForeground: () => { this.hostBackgrounded = false; },
+      resumeMusic: () => this.startMusic(this.musicScene),
     });
   }
 
