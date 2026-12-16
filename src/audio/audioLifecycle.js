@@ -5,6 +5,7 @@
  */
 export function attachAudioLifecycle({ windowRef, documentRef, shouldResumeMusic, stopAudio, resumeMusic, onForeground }) {
   let backgrounded = false;
+  let wasHidden = documentRef.visibilityState === "hidden";
 
   const background = () => {
     if (backgrounded) return;
@@ -22,11 +23,18 @@ export function attachAudioLifecycle({ windowRef, documentRef, shouldResumeMusic
   };
 
   const handleVisibility = () => {
-    if (documentRef.visibilityState === "hidden") background();
-    else foreground();
+    if (documentRef.visibilityState === "hidden") {
+      wasHidden = true;
+      background();
+    } else if (wasHidden) {
+      wasHidden = false;
+      foreground();
+    }
   };
 
   documentRef.addEventListener("visibilitychange", handleVisibility);
+  windowRef.addEventListener("blur", background);
+  windowRef.addEventListener("focus", foreground);
   windowRef.addEventListener("pagehide", background);
   windowRef.addEventListener("pageshow", foreground);
 
@@ -34,6 +42,8 @@ export function attachAudioLifecycle({ windowRef, documentRef, shouldResumeMusic
 
   return () => {
     documentRef.removeEventListener("visibilitychange", handleVisibility);
+    windowRef.removeEventListener("blur", background);
+    windowRef.removeEventListener("focus", foreground);
     windowRef.removeEventListener("pagehide", background);
     windowRef.removeEventListener("pageshow", foreground);
   };
