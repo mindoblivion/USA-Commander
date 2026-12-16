@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { attachAudioLifecycle } from "../src/audio/audioLifecycle.js";
+
+function target() {
+  const listeners = new Map();
+  return {
+    addEventListener(name, fn) {
+      if (!listeners.has(name)) listeners.set(name, new Set());
+      listeners.get(name).add(fn);
+    },
+    removeEventListener(name, fn) { listeners.get(name)?.delete(fn); },
+    dispatch(name) { for (const fn of listeners.get(name) || []) fn(); },
+    count(name) { return listeners.get(name)?.size || 0; },
+  };
+}
+
+test("background stops active audio once and foreground resumes the previous music", () => {
+  const windowRef = target();
+  const documentRef = target();
+  documentRef.visibilityState = "visible";
+  let musicActive = true;
+  let stops = 0;
+  let resumes = 0;
+  const detach = attachAudioLifecycle({
+    windowRef, documentRef,
+    shouldResumeMusic: () => musicActive,
+    stopAudio: () => { stops += 1; },
+    resumeMusic: () => { resumes += 1; musicActive = true; },
+  });
+
+  documentRef.visibilityState = "hidden";
+  documentRef.dispatch("visibilitychange");
+  windowRef.dispatch("pagehide");
+  assert.equal(stops, 1);
+  assert.equal(resumes, 0);
+
+  documentRef.visibilityState = "visible";
+  documentRef.dispatch("visibilitychange");
+  windowRef.dispatch("pageshow");
+  assert.equal(resumes, 1);
+
+  detach();
+  assert.equal(documentRef.count("visibilitychange"), 0);
+  assert.equal(windowRef.count("pagehide"), 0);
+  assert.equal(windowRef.count("pageshow"), 0);
+});
+
+test("manual music stop while backgrounded cancels automatic resume", () => {
+  const windowRef = target();
+  const documentRef = target();
+  documentRef.visibilityState = "visible";
+  let musicActive = true;
+  let resumes = 0;
+  const detach = attachAudioLifecycle({
+    windowRef, documentRef,
+    shouldResumeMusic: () => musicActive,
+    stopAudio: () => {},
+    resumeMusic: () => { resumes += 1; },
+  });
+
+  documentRef.visibilityState = "hidden";
+  documentRef.dispatch("visibilitychange");
+  musicActive = false;
+  documentRef.visibilityState = "visible";
+  documentRef.dispatch("visibilitychange");
+
+  assert.equal(resumes, 0);
+  detach();
+});
+
+test("an app initialized while hidden resumes its requested music after becoming visible", () => {
+  const windowRef = target();
+  const documentRef = target();
+  documentRef.visibilityState = "hidden";
+  let musicRequested = true;
+  let stops = 0;
+  let resumes = 0;
+  const detach = attachAudioLifecycle({
+    windowRef, documentRef,
+    shouldResumeMusic: () => musicRequested,
+    stopAudio: () => { stops += 1; },
+    resumeMusic: () => { resumes += 1; },
+  });
+
+  assert.equal(stops, 1);
+  documentRef.visibilityState = "visible";
+  documentRef.dispatch("visibilitychange");
+  assert.equal(resumes, 1);
+  detach();
+});
