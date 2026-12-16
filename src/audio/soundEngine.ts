@@ -28,6 +28,10 @@ class SoundEngine {
       stopAudio: () => {
         this.hostBackgrounded = true;
         this.stopMusicTimer();
+        // Silence already-scheduled short notes as well as the timer. AudioContext
+        // time can freeze while suspended, so old nodes must stay inaudible if
+        // the user stops music before the next foreground resume.
+        if (this.musicGain && this.ctx) this.musicGain.gain.setValueAtTime(0, this.ctx.currentTime);
         try { window.speechSynthesis?.cancel(); } catch { /* speech fallback */ }
         if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => undefined);
       },
@@ -70,6 +74,7 @@ class SoundEngine {
     this.initContext();
     if (!this.ctx || !this.musicGain) return;
     this.musicStep = 0;
+    this.musicGain.gain.setValueAtTime(this.isMuted ? 0 : 0.055, this.ctx!.currentTime);
     if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
     const title = [392, 493.88, 587.33, 698.46, 783.99, 698.46, 587.33, 493.88,
       440, 523.25, 659.25, 783.99, 698.46, 587.33, 493.88, 392];
@@ -112,6 +117,7 @@ class SoundEngine {
   public stopMusic() {
     this.musicDesired = false;
     this.stopMusicTimer();
+    if (this.musicGain && this.ctx) this.musicGain.gain.setValueAtTime(0, this.ctx.currentTime);
   }
 
   public updateVolumes(master: number, sfx: number) {
@@ -131,7 +137,7 @@ class SoundEngine {
       this.masterGain.gain.setValueAtTime(mute ? 0 : this.masterVol, this.ctx.currentTime);
     }
     if (this.musicGain && this.ctx) {
-      this.musicGain.gain.setValueAtTime(mute ? 0 : 0.055, this.ctx.currentTime);
+      this.musicGain.gain.setValueAtTime(mute || !this.musicDesired ? 0 : 0.055, this.ctx.currentTime);
     }
   }
 
