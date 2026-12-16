@@ -2,6 +2,8 @@
  * Tactical Web Audio & Voice Synthesizer
  * Generates all game sound effects procedurally with zero external dependencies.
  */
+import { getAudioOutputGains, normalizeAudioVolume } from "./audioUtils.js";
+import { attachAudioLifecycle } from "./audioLifecycle.js";
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -10,12 +12,62 @@ class SoundEngine {
   private musicGain: GainNode | null = null;
   private musicTimer: number | null = null;
   private musicScene: 'title' | 'gameplay' = 'title';
+  private musicDesired = false;
+  private hostBackgrounded = false;
+  private audioLifecycleCleanup: (() => void) | null = null;
   private musicStep = 0;
   private isMuted: boolean = false;
   private masterVol: number = 0.8;
   private sfxVol: number = 0.85;
 
+  private installAudioLifecycle() {
+    if (this.audioLifecycleCleanup || typeof window === 'undefined' || typeof document === 'undefined') return;
+    this.audioLifecycleCleanup = attachAudioLifecycle({
+      windowRef: window,
+      documentRef: document,
+      shouldResumeMusic: () => this.musicDesired,
+      stopAudio: () => {
+        this.hostBackgrounded = true;
+        this.stopMusicTimer();
+        // Silence already-scheduled short notes as well as the timer. AudioContext
+        // time can freeze while suspended, so old nodes must stay inaudible if
+        // the user stops music before the next foreground resume.
+        if (this.musicGain && this.ctx) this.musicGain.gain.setValueAtTime(0, this.ctx.currentTime);
+        if (this.sfxGain && this.ctx) this.sfxGain.gain.setValueAtTime(0, this.ctx.currentTime);
+        try { window.speechSynthesis?.cancel(); } catch { /* speech fallback */ }
+        if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => undefined);
+      },
+      onForeground: () => {
+        this.hostBackgrounded = false;
+        // Detach pre-background one-shot nodes so they cannot play on resume.
+        this.resetSfxBus();
+      },
+      resumeMusic: () => this.startMusic(this.musicScene),
+    });
+  }
+
+  /** Replace the SFX bus; old scheduled nodes remain attached to a silent bus. */
+  private resetSfxBus() {
+    if (!this.ctx || !this.masterGain) return;
+    try { this.sfxGain?.disconnect(); } catch { /* already detached */ }
+    this.sfxGain = this.ctx.createGain();
+    this.sfxGain.gain.setValueAtTime(this.hostBackgrounded ? 0 : this.sfxVol, this.ctx.currentTime);
+    this.sfxGain.connect(this.masterGain);
+  }
+
+  /** Replace the music bus so previously scheduled notes cannot leak into a new track. */
+  private resetMusicBus() {
+    if (!this.ctx || !this.masterGain) return;
+    try { this.musicGain?.disconnect(); } catch { /* already detached */ }
+    this.musicGain = this.ctx.createGain();
+    this.musicGain.gain.setValueAtTime(this.isMuted || !this.musicDesired || this.hostBackgrounded ? 0 : 0.055, this.ctx.currentTime);
+    this.musicGain.connect(this.masterGain);
+  }
+
   private initContext() {
+    // Do not create/resume an AudioContext while the host is backgrounded.
+    // This also protects SFX paths, not just the music scheduler.
+    if (this.hostBackgrounded || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
@@ -37,10 +89,16 @@ class SoundEngine {
 
   /** Start the original 16-bit tactical soundtrack at a deliberately low mix level. */
   public startMusic(scene: 'title' | 'gameplay') {
+    this.musicScene = scene;
+    this.musicDesired = true;
+    this.installAudioLifecycle();
+    // pagehide can fire before visibilityState changes; do not restart audio
+    // until the host's pageshow/visible transition is observed.
+    if (this.hostBackgrounded || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
     this.initContext();
     if (!this.ctx || !this.musicGain) return;
-    this.musicScene = scene;
     this.musicStep = 0;
+    this.resetMusicBus();
     if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
     const title = [392, 493.88, 587.33, 698.46, 783.99, 698.46, 587.33, 493.88,
       440, 523.25, 659.25, 783.99, 698.46, 587.33, 493.88, 392];
@@ -75,29 +133,36 @@ class SoundEngine {
     }, 300);
   }
 
-  public stopMusic() {
-    if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
+  private stopMusicTimer() {
+    if (this.musicTimer !== null && typeof window !== 'undefined') window.clearInterval(this.musicTimer);
     this.musicTimer = null;
   }
 
+  public stopMusic() {
+    this.musicDesired = false;
+    this.stopMusicTimer();
+    if (this.musicGain && this.ctx) this.musicGain.gain.setValueAtTime(0, this.ctx.currentTime);
+  }
+
   public updateVolumes(master: number, sfx: number) {
-    this.masterVol = master;
-    this.sfxVol = sfx;
+    const gains = getAudioOutputGains(master, sfx, this.isMuted, this.hostBackgrounded, this.masterVol, this.sfxVol);
+    this.masterVol = gains.normalizedMaster;
+    this.sfxVol = gains.normalizedSfx;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : master, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(gains.master, this.ctx.currentTime);
     }
     if (this.sfxGain && this.ctx) {
-      this.sfxGain.gain.setValueAtTime(sfx, this.ctx.currentTime);
+      this.sfxGain.gain.setValueAtTime(gains.sfx, this.ctx.currentTime);
     }
   }
 
   public setMute(mute: boolean) {
     this.isMuted = mute;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(mute ? 0 : this.masterVol, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(mute || this.hostBackgrounded ? 0 : this.masterVol, this.ctx.currentTime);
     }
     if (this.musicGain && this.ctx) {
-      this.musicGain.gain.setValueAtTime(mute ? 0 : 0.055, this.ctx.currentTime);
+      this.musicGain.gain.setValueAtTime(mute || !this.musicDesired || this.hostBackgrounded ? 0 : 0.055, this.ctx.currentTime);
     }
   }
 
@@ -107,7 +172,7 @@ class SoundEngine {
   public playExplosion(intensity: number = 1.0) {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       // Bound caller-supplied intensity so overlapping cinematic blasts do
@@ -171,7 +236,7 @@ class SoundEngine {
   public playJetFlyby() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       const duration = 1.4;
@@ -210,7 +275,7 @@ class SoundEngine {
   public playLootChime(rarity: 'common' | 'rare' | 'legendary' | 'mythic') {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       const frequencies = rarity === 'mythic' ? [523.25, 659.25, 783.99, 1046.50] :
@@ -245,7 +310,7 @@ class SoundEngine {
   public playCashEarned() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -274,7 +339,7 @@ class SoundEngine {
   public playThunderAlarm() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       const duration = 2.4;
@@ -309,7 +374,7 @@ class SoundEngine {
   public playRadioClick() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -337,7 +402,7 @@ class SoundEngine {
   public playRamImpact(intensity: number = 1.0) {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
       const now = this.ctx.currentTime;
       const safeIntensity = Number.isFinite(intensity)
         ? Math.max(0.25, Math.min(2.0, intensity))
@@ -358,7 +423,7 @@ class SoundEngine {
   public playHullAlarm() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
       const now = this.ctx.currentTime;
       [0, 0.18].forEach((off, i) => {
         const osc = this.ctx!.createOscillator();
@@ -377,7 +442,7 @@ class SoundEngine {
   public playVictoryFanfare() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
       const now = this.ctx.currentTime;
       [523.25, 659.25, 783.99].forEach((freq, i) => {
         const osc = this.ctx!.createOscillator();
@@ -396,7 +461,7 @@ class SoundEngine {
    * Direct Commander Voice Dispatch using Web Speech API
    */
   public speakCommanderOrder(text: string, enabled: boolean = true, volume: number = 0.9) {
-    if (!enabled || !('speechSynthesis' in window)) return;
+    if (this.hostBackgrounded || (typeof document !== 'undefined' && document.visibilityState === 'hidden') || !enabled || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel(); // Cancel any ongoing speech
       const utterance = new SpeechSynthesisUtterance(text);
