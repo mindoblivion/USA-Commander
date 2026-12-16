@@ -138,7 +138,7 @@ class SoundEngine {
   public playExplosion(intensity: number = 1.0) {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       // Bound caller-supplied intensity so overlapping cinematic blasts do
@@ -202,7 +202,7 @@ class SoundEngine {
   public playJetFlyby() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       const duration = 1.4;
@@ -241,7 +241,7 @@ class SoundEngine {
   public playLootChime(rarity: 'common' | 'rare' | 'legendary' | 'mythic') {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       const frequencies = rarity === 'mythic' ? [523.25, 659.25, 783.99, 1046.50] :
@@ -276,7 +276,7 @@ class SoundEngine {
   public playCashEarned() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -305,7 +305,7 @@ class SoundEngine {
   public playThunderAlarm() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       const duration = 2.4;
@@ -340,7 +340,7 @@ class SoundEngine {
   public playRadioClick() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
 
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -368,7 +368,7 @@ class SoundEngine {
   public playRamImpact(intensity: number = 1.0) {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
       const now = this.ctx.currentTime;
       const safeIntensity = Number.isFinite(intensity)
         ? Math.max(0.25, Math.min(2.0, intensity))
@@ -389,7 +389,7 @@ class SoundEngine {
   public playHullAlarm() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
       const now = this.ctx.currentTime;
       [0, 0.18].forEach((off, i) => {
         const osc = this.ctx!.createOscillator();
@@ -408,7 +408,7 @@ class SoundEngine {
   public playVictoryFanfare() {
     try {
       this.initContext();
-      if (!this.ctx || !this.sfxGain) return;
+      if (this.hostBackgrounded || !this.ctx || !this.sfxGain) return;
       const now = this.ctx.currentTime;
       [523.25, 659.25, 783.99].forEach((freq, i) => {
         const osc = this.ctx!.createOscillator();
@@ -427,7 +427,7 @@ class SoundEngine {
    * Direct Commander Voice Dispatch using Web Speech API
    */
   public speakCommanderOrder(text: string, enabled: boolean = true, volume: number = 0.9) {
-    if (!enabled || !('speechSynthesis' in window)) return;
+    if (this.hostBackgrounded || (typeof document !== 'undefined' && document.visibilityState === 'hidden') || !enabled || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel(); // Cancel any ongoing speech
       const utterance = new SpeechSynthesisUtterance(text);
