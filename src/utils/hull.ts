@@ -25,3 +25,19 @@ export function repairFeeFor(cash: number): number {
 
 /** Hostile fire is ignored for this long after a redeploy. */
 export const REDEPLOY_GRACE_MS = 5000;
+
+/** Field repair is a gameplay simulation effect, never a title/pause/background reward. */
+export function canRegenerateHull(
+  inGame: boolean,
+  paused: boolean,
+  documentHidden: boolean,
+  vehicleDestroyed: boolean,
+  elapsedSinceHitMs: number,
+): boolean {
+  return inGame
+    && !paused
+    && !documentHidden
+    && !vehicleDestroyed
+    && Number.isFinite(elapsedSinceHitMs)
+    && elapsedSinceHitMs >= HULL_REGEN_DELAY_MS;
+}

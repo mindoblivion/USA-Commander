@@ -27,7 +27,7 @@ import {
   INITIAL_STRIKE_ASSETS,
   VEHICLE_CATALOG_ITEMS
 } from './data/gameDefaults';
-import { maxHullFor, repairFeeFor, HULL_REGEN_DELAY_MS, HULL_REGEN_PER_SEC, REDEPLOY_GRACE_MS } from './utils/hull';
+import { maxHullFor, repairFeeFor, canRegenerateHull, HULL_REGEN_PER_SEC, REDEPLOY_GRACE_MS } from './utils/hull';
 import { generateTheaterTargets } from './utils/theaterGenerator';
 import { soundEngine } from './audio/soundEngine';
 import { BootSplashScreen } from './components/BootSplashScreen';
@@ -239,12 +239,18 @@ export default function App() {
   // Field repairs: out of contact for a few seconds, the hull slowly recovers.
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (vehicleDestroyed) return;
-      if (performance.now() - lastHitAtRef.current < HULL_REGEN_DELAY_MS) return;
+      const documentHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+      if (!canRegenerateHull(
+        inGame,
+        paused,
+        documentHidden,
+        vehicleDestroyed,
+        performance.now() - lastHitAtRef.current,
+      )) return;
       setHull((h) => (h >= maxHull ? h : Math.min(maxHull, h + maxHull * HULL_REGEN_PER_SEC * 0.5)));
     }, 500);
     return () => window.clearInterval(id);
-  }, [maxHull, vehicleDestroyed]);
+  }, [maxHull, vehicleDestroyed, paused, inGame]);
 
   const handlePlayerHit = useCallback(
     (damage: number) => {
