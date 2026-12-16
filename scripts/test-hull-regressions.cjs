@@ -72,3 +72,11 @@ test('redeploy grace and field-repair delay remain aligned with gameplay docs', 
   assert.equal(hull.HULL_REGEN_DELAY_MS, 6000);
   assert.equal(hull.HULL_REGEN_PER_SEC, 0.03);
 });
+
+test('strike cooldowns advance only during active foreground gameplay', () => {
+  assert.equal(hull.shouldAdvanceStrikeCooldown(true, false, false, false), true);
+  assert.equal(hull.shouldAdvanceStrikeCooldown(false, false, false, false), false, 'title screen');
+  assert.equal(hull.shouldAdvanceStrikeCooldown(true, true, false, false), false, 'manual pause');
+  assert.equal(hull.shouldAdvanceStrikeCooldown(true, false, true, false), false, 'background');
+  assert.equal(hull.shouldAdvanceStrikeCooldown(true, false, false, true), false, 'modal or destroyed state');
+});
