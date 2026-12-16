@@ -145,7 +145,7 @@ class SoundEngine {
   }
 
   public updateVolumes(master: number, sfx: number) {
-    const gains = getAudioOutputGains(master, sfx, this.isMuted, this.hostBackgrounded);
+    const gains = getAudioOutputGains(master, sfx, this.isMuted, this.hostBackgrounded, this.masterVol, this.sfxVol);
     this.masterVol = gains.normalizedMaster;
     this.sfxVol = gains.normalizedSfx;
     if (this.masterGain && this.ctx) {
