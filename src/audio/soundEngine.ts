@@ -2,7 +2,7 @@
  * Tactical Web Audio & Voice Synthesizer
  * Generates all game sound effects procedurally with zero external dependencies.
  */
-import { normalizeAudioVolume } from "./audioUtils.js";
+import { getAudioOutputGains, normalizeAudioVolume } from "./audioUtils.js";
 import { attachAudioLifecycle } from "./audioLifecycle.js";
 
 class SoundEngine {
@@ -145,13 +145,14 @@ class SoundEngine {
   }
 
   public updateVolumes(master: number, sfx: number) {
-    this.masterVol = normalizeAudioVolume(master, this.masterVol);
-    this.sfxVol = normalizeAudioVolume(sfx, this.sfxVol);
+    const gains = getAudioOutputGains(master, sfx, this.isMuted, this.hostBackgrounded);
+    this.masterVol = gains.normalizedMaster;
+    this.sfxVol = gains.normalizedSfx;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(this.isMuted || this.hostBackgrounded ? 0 : master, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(gains.master, this.ctx.currentTime);
     }
     if (this.sfxGain && this.ctx) {
-      this.sfxGain.gain.setValueAtTime(this.hostBackgrounded ? 0 : sfx, this.ctx.currentTime);
+      this.sfxGain.gain.setValueAtTime(gains.sfx, this.ctx.currentTime);
     }
   }
 
