@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { attachAudioLifecycle } from "../src/audio/audioLifecycle.js";
+import { normalizeAudioVolume } from "../src/audio/audioUtils.js";
 
 function target() {
   const listeners = new Map();
@@ -175,4 +176,12 @@ test("window focus while the document is hidden does not resume music", () => {
   documentRef.dispatch("visibilitychange");
   assert.equal(resumes, 1);
   detach();
+});
+
+test("audio volume normalization clamps finite inputs and preserves safe values for NaN/Infinity", () => {
+  assert.equal(normalizeAudioVolume(0.4, 0.8), 0.4);
+  assert.equal(normalizeAudioVolume(-2, 0.8), 0);
+  assert.equal(normalizeAudioVolume(3, 0.8), 1);
+  assert.equal(normalizeAudioVolume(Number.NaN, 0.35), 0.35);
+  assert.equal(normalizeAudioVolume(Number.POSITIVE_INFINITY, 0.2), 0.2);
 });
