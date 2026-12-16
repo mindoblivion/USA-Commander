@@ -2,6 +2,7 @@
  * Tactical Web Audio & Voice Synthesizer
  * Generates all game sound effects procedurally with zero external dependencies.
  */
+import { attachAudioLifecycle } from "./audioLifecycle.js";
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -10,10 +11,32 @@ class SoundEngine {
   private musicGain: GainNode | null = null;
   private musicTimer: number | null = null;
   private musicScene: 'title' | 'gameplay' = 'title';
+  private musicDesired = false;
+  private hostBackgrounded = false;
+  private audioLifecycleCleanup: (() => void) | null = null;
   private musicStep = 0;
   private isMuted: boolean = false;
   private masterVol: number = 0.8;
   private sfxVol: number = 0.85;
+
+  private installAudioLifecycle() {
+    if (this.audioLifecycleCleanup || typeof window === 'undefined' || typeof document === 'undefined') return;
+    this.audioLifecycleCleanup = attachAudioLifecycle({
+      windowRef: window,
+      documentRef: document,
+      shouldResumeMusic: () => this.musicDesired,
+      stopAudio: () => {
+        this.hostBackgrounded = true;
+        this.stopMusicTimer();
+        try { window.speechSynthesis?.cancel(); } catch { /* speech fallback */ }
+        if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => undefined);
+      },
+      resumeMusic: () => {
+        this.hostBackgrounded = false;
+        this.startMusic(this.musicScene);
+      },
+    });
+  }
 
   private initContext() {
     if (!this.ctx) {
@@ -37,9 +60,14 @@ class SoundEngine {
 
   /** Start the original 16-bit tactical soundtrack at a deliberately low mix level. */
   public startMusic(scene: 'title' | 'gameplay') {
+    this.musicScene = scene;
+    this.musicDesired = true;
+    this.installAudioLifecycle();
+    // pagehide can fire before visibilityState changes; do not restart audio
+    // until the host's pageshow/visible transition is observed.
+    if (this.hostBackgrounded || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
     this.initContext();
     if (!this.ctx || !this.musicGain) return;
-    this.musicScene = scene;
     this.musicStep = 0;
     if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
     const title = [392, 493.88, 587.33, 698.46, 783.99, 698.46, 587.33, 493.88,
@@ -75,9 +103,14 @@ class SoundEngine {
     }, 300);
   }
 
-  public stopMusic() {
-    if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
+  private stopMusicTimer() {
+    if (this.musicTimer !== null && typeof window !== 'undefined') window.clearInterval(this.musicTimer);
     this.musicTimer = null;
+  }
+
+  public stopMusic() {
+    this.musicDesired = false;
+    this.stopMusicTimer();
   }
 
   public updateVolumes(master: number, sfx: number) {
