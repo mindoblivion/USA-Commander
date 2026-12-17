@@ -2,7 +2,7 @@
 
 **Candidate:** production-signed release build from `main`  
 **Package:** `com.phatass.usacommander`  
-**Status:** not yet device-tested. Latest main Android validation: [run 50012222978](https://github.com/mindoblivion/USA-Commander/actions/runs/50012222978), commit `cf3be2e8a5b72ac1f89ef842e45ac99df55df65c`, version `1.0` / code `1`. [Download CI-only artifact 17095548215](https://github.com/mindoblivion/USA-Commander/actions/runs/50012222978/artifacts/17095548215). The run passed type-check, save migration/corruption recovery tests, web build, Android-only offline sync, Firebase-absence scan, Android unit tests, release lint, debug/release APK+AAB packaging, ephemeral signer verification, 16 KB checks and offline merged-manifest assertion. It includes the merged Kenney palette repair for all 14 affected GLB references. The artifact is signed with an ephemeral key and is for disposable device QA only. Never upload it to Play.
+**Status:** not yet device-tested. Latest pre-backup-hardening main Android validation: [run 50012222978](https://github.com/mindoblivion/USA-Commander/actions/runs/50012222978), commit `cf3be2e8a5b72ac1f89ef842e45ac99df55df65c`, version `1.0` / code `1`. [Download CI-only artifact 17095548215](https://github.com/mindoblivion/USA-Commander/actions/runs/50012222978/artifacts/17095548215). The run passed type-check, save migration/corruption recovery tests, web build, Android-only offline sync, Firebase-absence scan, Android unit tests, release lint, debug/release APK+AAB packaging, ephemeral signer verification, 16 KB checks and offline merged-manifest assertion. It includes the merged Kenney palette repair for all 14 affected GLB references. The artifact is signed with an ephemeral key and is for disposable device QA only. Never upload it to Play. This validation predates the December 17 backup-rule changes and does not validate the current main head.
 
 ## Install and launch
 
@@ -24,6 +24,11 @@
 - [ ] Confirm all labels and HUD text remain fictionalized; no removed real-world brand/designation text returns.
 
 ## Save, offline and lifecycle
+
+- [ ] Inspect the merged release manifest: `allowBackup=false`, `fullBackupContent=@xml/backup_rules`, and `dataExtractionRules=@xml/data_extraction_rules`.
+- [ ] Verify legacy backup rules exclude file, database, shared preferences, external and root domains.
+- [ ] Verify Android 12+ cloud-backup and device-transfer sections exclude all app-data domains.
+- [ ] On representative Android 12+ devices (including the primary Samsung test phone), perform or inspect a real device-to-device migration where practical; record OEM/model behavior. Do not claim universal D2D behavior from manifest inspection alone.
 
 - [ ] Complete a mission, force-stop and relaunch; verify expected local progress.
 - [ ] Confirm settings and progression persist after process death.
