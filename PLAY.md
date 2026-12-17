@@ -10,7 +10,7 @@
 
 ## Build
 
-Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Latest main CI [50012222978](https://github.com/mindoblivion/USA-Commander/actions/runs/50012222978) passed on commit `cf3be2e8a5b7`: type-check, save migration/corruption recovery tests, web build, Android-only offline sync, Firebase-absence scan, Android unit tests, release lint, debug/release APK+AAB builds, ephemeral signer verification, 16 KB checks and merged-manifest no-INTERNET validation. CI-only artifact [17095548215](https://github.com/mindoblivion/USA-Commander/actions/runs/50012222978/artifacts/17095548215) is signed with an ephemeral key and is **NOT FOR PLAY**; the production-key upload workflow must create a separate candidate.
+Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Latest main CI [50012222978](https://github.com/mindoblivion/USA-Commander/actions/runs/50012222978) passed on commit `cf3be2e8a5b7`: type-check, save migration/corruption recovery tests, web build, Android-only offline sync, Firebase-absence scan, Android unit tests, release lint, debug/release APK+AAB builds, ephemeral signer verification, 16 KB checks and merged-manifest no-INTERNET validation. CI-only artifact [17095548215](https://github.com/mindoblivion/USA-Commander/actions/runs/50012222978/artifacts/17095548215) is signed with an ephemeral key and is **NOT FOR PLAY**; the production-key upload workflow must create a separate candidate. This run predates the December 17 backup-rule, regression-test and documentation changes, so it is historical baseline evidence, not validation of the current main head.
 
 ```bash
 npm ci
