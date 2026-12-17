@@ -21,9 +21,11 @@ sell, or share personal data.
 - It contains no advertising, no in-app purchases, no chat, and no
   analytics or tracking SDKs.
 - Game progress — War Chest, upgrades, unlocked theaters and weapons,
-  medals, and settings — is stored only on your device. Android auto-backup
-  is disabled for this game, so the save is not copied to cloud backup
-  either.
+  medals, and settings — is stored on your device. Android cloud backup is
+  disabled, and the legacy plus Android 12+ backup rules explicitly exclude
+  app data from cloud backup and device-to-device transfer. Android guidance
+  notes that transfer behavior can vary by device manufacturer, so release
+  device checks verify actual behavior on supported devices.
 
 ## Deleting your data (Android)
 
