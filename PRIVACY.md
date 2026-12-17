@@ -1,6 +1,6 @@
 # Privacy Policy — USA Commander: Tactical Strike 3D
 
-_Effective date: December 8, 2026. Last updated: December 11, 2026.
+_Effective date: December 8, 2026. Last updated: December 17, 2026.
 Package: `com.phatass.usacommander`. Developer: Phatass. Contact:
 phatass731@gmail.com. Hosted at
 https://mindoblivion.github.io/game-privacy/usa-commander/ — enter that URL
