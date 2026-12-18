@@ -276,3 +276,20 @@ export interface ActiveAirstrikeFlyer {
   dropped: boolean;
   isComplete: boolean;
 }
+
+export type OperationMissionId = 'dir_1' | 'dir_2' | 'dir_3';
+
+export interface OperationDebrief {
+  missionId: OperationMissionId;
+  title: string;
+  outcome: string;
+  consequence: string;
+  bonusAwarded: number;
+}
+
+export interface OperationProgress {
+  completedMissions: OperationMissionId[];
+  intelSupport: boolean;
+  bunkerSupport: boolean;
+  lastDebrief: OperationDebrief | null;
+}
