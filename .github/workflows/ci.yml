@@ -78,15 +78,36 @@ jobs:
 
       - name: Run Android unit tests, release lint and compile APK/AAB
         working-directory: android
+        shell: bash
         run: |
+          set -uo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace \
-            :app:testDebugUnitTest \
-            :app:assembleDebugAndroidTest \
-            :app:lintRelease \
-            :app:assembleDebug \
-            :app:assembleRelease \
-            :app:bundleRelease
+          for attempt in 1 2 3; do
+            log_file="$(mktemp)"
+            set +e
+            ./gradlew --no-daemon --max-workers=2 --stacktrace \
+              :app:testDebugUnitTest \
+              :app:assembleDebugAndroidTest \
+              :app:lintRelease \
+              :app:assembleDebug \
+              :app:assembleRelease \
+              :app:bundleRelease 2>&1 | tee "$log_file"
+            result=${PIPESTATUS[0]}
+            set -e
+            if [ "$result" -eq 0 ]; then
+              rm -f "$log_file"
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ] && grep -Eqi 'status code 429|Too Many Requests' "$log_file"; then
+              echo "::warning::Maven Central rate-limited dependency resolution (HTTP 429); retrying Gradle once dependencies/cache can settle (attempt $attempt of 3)."
+              rm -f "$log_file"
+              sleep $((attempt * 20))
+              continue
+            fi
+            cat "$log_file"
+            rm -f "$log_file"
+            exit "$result"
+          done
 
       - name: Verify CI AAB and APK signers match ephemeral key (not for Play)
         shell: bash
