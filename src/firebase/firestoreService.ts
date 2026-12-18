@@ -78,6 +78,7 @@ export interface CloudCampaignSnapshot {
   blueprints: unknown[];
   calibrations: unknown;
   selectedAssetId: string;
+  operationProgress?: unknown;
 }
 
 export interface CloudSaveData {
