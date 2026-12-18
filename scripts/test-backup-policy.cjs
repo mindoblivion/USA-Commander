@@ -25,7 +25,7 @@ test('Android 12+ rules explicitly exclude cloud backup and device transfer', ()
   assert.match(modern, /<cloud-backup>/);
   assert.match(modern, /<device-transfer>/);
   for (const domain of ['file', 'database', 'sharedpref', 'external', 'root', 'device_file', 'device_database', 'device_sharedpref', 'device_root']) {
-    const exclusion = new RegExp('<exclude\\s+domain="' + domain + '"\\s+path="\\."');
+    const exclusion = new RegExp('<exclude\\s+domain="' + domain + '"\\s+path="\\."', 'g');
     assert.equal((modern.match(exclusion) || []).length, 2, domain + ' must be excluded from cloud and device transfer');
   }
 });
