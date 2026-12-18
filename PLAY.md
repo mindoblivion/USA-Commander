@@ -10,7 +10,7 @@
 
 ## Build
 
-Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Latest main CI [50012222978](https://github.com/mindoblivion/USA-Commander/actions/runs/50012222978) passed on commit `cf3be2e8a5b7`: type-check, save migration/corruption recovery tests, web build, Android-only offline sync, Firebase-absence scan, Android unit tests, release lint, debug/release APK+AAB builds, ephemeral signer verification, 16 KB checks and merged-manifest no-INTERNET validation. CI-only artifact [17095548215](https://github.com/mindoblivion/USA-Commander/actions/runs/50012222978/artifacts/17095548215) is signed with an ephemeral key and is **NOT FOR PLAY**; the production-key upload workflow must create a separate candidate. This run predates the December 17 backup-rule, regression-test and documentation changes, so it is historical baseline evidence, not validation of the current main head.
+Use **JDK 21** with the committed Android Gradle wrapper (Capacitor 8.6 compiles its native Java sources for release 21). Latest main CI at the Dec 18, 2026 audit: [50365795041](https://github.com/mindoblivion/USA-Commander/actions/runs/50365795041) passed on commit `44f4fe6d6ef4` (the same gate as the historical Dec 17 run 50012222978 on `cf3be2e8a5b7`: type-check, save migration/corruption recovery tests, web build, Android-only offline sync, Firebase-absence scan, Android unit tests, release lint, debug/release APK+AAB builds, ephemeral signer verification, 16 KB checks and merged-manifest no-INTERNET validation). CI artifacts are signed with an ephemeral key and are **NOT FOR PLAY**; the production-key upload workflow must create a separate candidate.
 
 ```bash
 npm ci
@@ -22,6 +22,7 @@ cd android
 - applicationId: `com.phatass.usacommander` — **confirm before first upload; it can never change.**
 - minSdk 24, compile/targetSdk 36 (Capacitor 8.6 / AGP 8.13). CI now inspects native `.so` ELF segments in both AAB and APK and uses Android `zipalign -c -P 16` on the APK; no native libraries are currently expected, but the gate protects future dependency changes.
 - versionCode 1, versionName 1.0. Bump versionCode for every upload.
+- **Stale tracked binaries at the repo root:** `usa-commander-debug.apk`, `usa-commander-debug.aab`, `usa-commander-source.zip` and the other root `*.zip` handoff archives date from Dec 9, 2026 or earlier and do not reflect current main. Never upload them to Play or treat them as current builds. Removing them (and any history rewrite) is an owner decision; new root archives are git-ignored so the pile does not grow.
 - Release build uses R8 (`minifyEnabled true` + `shrinkResources true`, enabled 2026-12-09) — device-QA the **release** build (launch, splash, deploy, jeep model, victory fanfare), not just debug, before upload.
 
 ## Signing and production upload candidate
