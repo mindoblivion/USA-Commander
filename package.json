@@ -17,6 +17,8 @@
     "assets:kenney": "node scripts/import-kenney-colormaps.mjs"
   },
   "dependencies": {
+    "@base44/sdk": "^0.8.67",
+    "@base44/vite-plugin": "^1.0.56",
     "@capacitor/android": "^8.6.0",
     "@capacitor/core": "^8.6.0",
     "@tailwindcss/vite": "^4.3.3",
