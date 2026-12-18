@@ -31,6 +31,7 @@ import {
 import { maxHullFor, repairFeeFor, canRegenerateHull, shouldAdvanceStrikeCooldown, HULL_REGEN_PER_SEC, REDEPLOY_GRACE_MS } from './utils/hull';
 import { generateTheaterTargets } from './utils/theaterGenerator';
 import { advanceOperation, sanitizeOperationProgress, INITIAL_OPERATION_PROGRESS } from './utils/operationCampaign';
+import { directiveMatchesKill, nextUnclaimedDirectiveIndex } from './utils/directives';
 import { soundEngine } from './audio/soundEngine';
 import { BootSplashScreen } from './components/BootSplashScreen';
 import { TacticalTopBar } from './components/TacticalTopBar';
@@ -744,11 +745,7 @@ export default function App() {
               setDirectives((prevDir) =>
                 prevDir.map((dir, idx) => {
                   if (idx !== activeDirectiveIndex || dir.completed) return dir;
-                  let match = false;
-                  if (dir.targetType === 'any' || dir.targetType === 'jeep_ram') match = true;
-                  if (dir.targetType === 'radar' && target.type === 'radar') match = true;
-                  if (dir.targetType === 'bunker' && target.type === 'bunker') match = true;
-                  if (dir.targetType === 'refinery' && target.type === 'refinery') match = true;
+                  const match = directiveMatchesKill(dir.targetType, target.type, 'ram');
 
                   if (match) {
                     const newAmount = dir.currentAmount + 1;
@@ -934,12 +931,7 @@ export default function App() {
                 setDirectives((prevDir) =>
                   prevDir.map((dir, idx) => {
                     if (idx !== activeDirectiveIndex || dir.completed) return dir;
-                    let match = false;
-                    if (dir.targetType === 'any') match = true;
-                    if (dir.targetType === 'radar' && (target.type === 'radar' || target.type === 'air_defense')) match = true;
-                    if (dir.targetType === 'bunker' && target.type === 'bunker') match = true;
-                    if (dir.targetType === 'refinery' && (target.type === 'refinery' || target.type === 'factory')) match = true;
-                    if (dir.targetType === 'thunder' && activeAsset.isThunder) match = true;
+                    const match = directiveMatchesKill(dir.targetType, target.type, 'strike', !!activeAsset.isThunder);
 
                     if (match) {
                       const newAmount = dir.currentAmount + 1;
@@ -1151,7 +1143,11 @@ export default function App() {
     );
 
     setTimeout(() => {
-      setActiveDirectiveIndex((prev) => (prev + 1) % directives.length);
+      // Advance to the next UNCLAIMED directive; wrapping to an already
+      // claimed one left the briefing stuck on "fulfilled" with no next step.
+      setActiveDirectiveIndex((prev) =>
+        nextUnclaimedDirectiveIndex(directives, prev, directiveId)
+      );
     }, 1200);
   };
 
