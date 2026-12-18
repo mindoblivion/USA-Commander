@@ -50,6 +50,19 @@ const CHECKPOINT_PROPS: { url: string; length: number; spots: [number, number, n
   { url: '/models/checkpoint/fuel_drum_cluster.glb', length: 2.4, spots: [[-24, 24, 0.4], [24, -24, -0.4], [-2, -40, 0.9]] },
   { url: '/models/checkpoint/radar_mast.glb', length: 2.2, spots: [[-36, 32, 0.4], [36, -32, -2.3]] },
 ];
+
+// Original outpost set pieces (wave-2, 2026-12-18, Blender-scripted, owned
+// outright; see LICENSES.md). Same decor-only contract as CHECKPOINT_PROPS:
+// bbox-normalised, cloned per spot, silent fallback, no collision/damage/
+// save impact. Spots are first-pass, clear of the Kenney/checkpoint spots
+// above; placement/scale taste is Walter's device gate.
+const OUTPOST_PROPS: { url: string; length: number; spots: [number, number, number][] }[] = [
+  { url: '/models/outpost/watchtower_metal.glb', length: 3.2, spots: [[-28, 22, 0.5], [28, -22, -0.5]] },
+  { url: '/models/outpost/command_tent.glb', length: 5.2, spots: [[-38, 6, 0.4], [38, -6, -0.4]] },
+  { url: '/models/outpost/comms_trailer.glb', length: 4.6, spots: [[-20, 30, 0.9], [20, -30, -0.9]] },
+  { url: '/models/outpost/concrete_bunker.glb', length: 5.0, spots: [[-12, 21, 0.2], [12, -21, -0.2]] },
+  { url: '/models/outpost/helipad_pad.glb', length: 6.4, spots: [[34, 20, 0], [-34, -20, 0]] },
+];
 import {
   CombatTheater,
   DestructibleTarget,
@@ -159,21 +172,6 @@ interface DebrisChunk {
   rotVelocity: THREE.Vector3;
   age: number;
   maxAge: number;
-}
-
-const MAX_ACTIVE_EXPLOSIONS = 8;
-const MAX_ACTIVE_DEBRIS = 160;
-const MAX_ACTIVE_FIRE_POOLS = 8;
-
-/** Dispose only transient effect-owned geometry/materials before recycling them. */
-function disposeTransientObject(root: THREE.Object3D) {
-  root.traverse((node) => {
-    const renderable = node as THREE.Mesh;
-    if (renderable.geometry) renderable.geometry.dispose();
-    const material = renderable.material;
-    if (Array.isArray(material)) material.forEach((item) => item.dispose());
-    else material?.dispose();
-  });
 }
 
 // Procedural Canvas Textures for realistic architectural siding, shingles, and brick
@@ -985,7 +983,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
     // failures are silent so the scene never depends on these files.
     {
       const propLoader = new GLTFLoader();
-      [...KENNEY_PROPS, ...CHECKPOINT_PROPS].forEach((prop) => {
+      [...KENNEY_PROPS, ...CHECKPOINT_PROPS, ...OUTPOST_PROPS].forEach((prop) => {
         propLoader.load(prop.url, (gltf: any) => {
           const base = gltf.scene as THREE.Group;
           const box = new THREE.Box3().setFromObject(base);
@@ -1422,7 +1420,6 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
 
         if (progress >= 1) {
           scene.remove(exp.group);
-          disposeTransientObject(exp.group);
           explosionsRef.current.splice(i, 1);
         } else {
           const scale = 1 + progress * (exp.isThunderBlast ? 32 : 12);
@@ -1449,7 +1446,6 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
 
         if (chunk.age >= chunk.maxAge) {
           scene.remove(chunk.mesh);
-          disposeTransientObject(chunk.mesh);
           debrisListRef.current.splice(i, 1);
         } else {
           chunk.velocity.y -= 18 * delta;
@@ -2013,7 +2009,6 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
 
         if (fp.age >= fp.maxAge) {
           scene.remove(fp.mesh);
-          disposeTransientObject(fp.mesh);
           firePoolsRef.current.splice(i, 1);
         }
       }
@@ -2091,21 +2086,6 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
-      explosionsRef.current.forEach((effect) => {
-        scene.remove(effect.group);
-        disposeTransientObject(effect.group);
-      });
-      explosionsRef.current.length = 0;
-      debrisListRef.current.forEach((chunk) => {
-        scene.remove(chunk.mesh);
-        disposeTransientObject(chunk.mesh);
-      });
-      debrisListRef.current.length = 0;
-      firePoolsRef.current.forEach((pool) => {
-        scene.remove(pool.mesh);
-        disposeTransientObject(pool.mesh);
-      });
-      firePoolsRef.current.length = 0;
       renderer.dispose();
     };
   }, [theater]);
@@ -3475,13 +3455,6 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
     const count = settings.graphicsQuality === 'low' ? 6 : 14;
 
     for (let i = 0; i < count; i++) {
-      if (debrisListRef.current.length >= MAX_ACTIVE_DEBRIS) {
-        const oldest = debrisListRef.current.shift();
-        if (oldest) {
-          sceneRef.current.remove(oldest.mesh);
-          disposeTransientObject(oldest.mesh);
-        }
-      }
       const size = 0.3 + Math.random() * 0.6;
       const geo = new THREE.BoxGeometry(size, size, size);
       const mat = new THREE.MeshStandardMaterial({
@@ -3506,16 +3479,8 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
   };
 
   const trigger3DExplosion = (x: number, z: number, radius: number, isThunderBlast: boolean) => {
-    if (!sceneRef.current || !Number.isFinite(x) || !Number.isFinite(z)
-        || !Number.isFinite(radius) || radius <= 0) return;
+    if (!sceneRef.current) return;
     const scene = sceneRef.current;
-    while (explosionsRef.current.length >= MAX_ACTIVE_EXPLOSIONS) {
-      const oldest = explosionsRef.current.shift();
-      if (oldest) {
-        scene.remove(oldest.group);
-        disposeTransientObject(oldest.group);
-      }
-    }
     const group = new THREE.Group();
     group.position.set(x, 0.1, z);
 
@@ -3570,13 +3535,6 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
     // Spawn residual tactical fire pool that melts enemies — only with the
     // paid Incendiary Core calibration active (was free on every explosion).
     if (calibrationsRef.current.napalmPools) {
-    while (firePoolsRef.current.length >= MAX_ACTIVE_FIRE_POOLS) {
-      const oldest = firePoolsRef.current.shift();
-      if (oldest) {
-        scene.remove(oldest.mesh);
-        disposeTransientObject(oldest.mesh);
-      }
-    }
     const fpGeo = new THREE.CylinderGeometry(radius * 0.75, radius * 0.75, 0.15, 16);
     const fpMat = new THREE.MeshBasicMaterial({
       color: 0xef4444,
