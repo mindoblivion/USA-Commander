@@ -13,7 +13,7 @@
     "build:android": "vite build --mode android",
     "android:sync": "npm run build:android && cap sync android",
     "android:open": "cap open android",
-    "test": "node --test scripts/test-save-migration.cjs scripts/test-hull-regressions.cjs scripts/test-kenney-textures.cjs scripts/test-audio-lifecycle.mjs scripts/test-backup-policy.cjs",
+    "test": "node --test scripts/test-save-migration.cjs scripts/test-hull-regressions.cjs scripts/test-kenney-textures.cjs scripts/test-audio-lifecycle.mjs scripts/test-backup-policy.cjs scripts/test-operation-campaign.mjs",
     "assets:kenney": "node scripts/import-kenney-colormaps.mjs"
   },
   "dependencies": {
