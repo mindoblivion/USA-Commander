@@ -16,7 +16,8 @@ import {
   VehicleUpgradeState,
   VisionMode,
   TacticalWeather,
-  BlueprintItem
+  BlueprintItem,
+  OperationProgress
 } from './types/game';
 import {
   COMBAT_THEATERS,
@@ -29,10 +30,12 @@ import {
 } from './data/gameDefaults';
 import { maxHullFor, repairFeeFor, canRegenerateHull, shouldAdvanceStrikeCooldown, HULL_REGEN_PER_SEC, REDEPLOY_GRACE_MS } from './utils/hull';
 import { generateTheaterTargets } from './utils/theaterGenerator';
+import { advanceOperation, sanitizeOperationProgress, INITIAL_OPERATION_PROGRESS } from './utils/operationCampaign';
 import { soundEngine } from './audio/soundEngine';
 import { BootSplashScreen } from './components/BootSplashScreen';
 import { TacticalTopBar } from './components/TacticalTopBar';
 import { CommanderBriefing } from './components/CommanderBriefing';
+import { OperationDebriefModal } from './components/OperationDebriefModal';
 import { VirtualJoystick } from './components/VirtualJoystick';
 import type { JoystickVector } from './components/VirtualJoystick';
 import { HangarUpgradesModal } from './components/HangarUpgradesModal';
@@ -115,6 +118,8 @@ export default function App() {
   const [targets, setTargets] = useState<DestructibleTarget[]>([]);
   const [directives, setDirectives] = useState<CommanderDirective[]>(INITIAL_COMMANDER_DIRECTIVES);
   const [activeDirectiveIndex, setActiveDirectiveIndex] = useState<number>(0);
+  const [operationProgress, setOperationProgress] = useState<OperationProgress>(INITIAL_OPERATION_PROGRESS);
+  const [operationDebriefOpen, setOperationDebriefOpen] = useState<boolean>(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [isCloudSyncing, setIsCloudSyncing] = useState<boolean>(false);
   const [unlockedMedals, setUnlockedMedals] = useState<CommanderAchievement[]>([]);
@@ -360,6 +365,7 @@ export default function App() {
         setSettings(sanitizeSettings(snapshot.settings));
         setVehicleUpgrades(sanitizeVehicleUpgrades(snapshot.vehicleUpgrades));
         setDirectives(sanitizeDirectives(snapshot.directives));
+        setOperationProgress(sanitizeOperationProgress(snapshot.operationProgress));
         if (typeof snapshot.activeDirectiveIndex === 'number' && Number.isFinite(snapshot.activeDirectiveIndex)) {
           setActiveDirectiveIndex(
             Math.min(INITIAL_COMMANDER_DIRECTIVES.length - 1, Math.max(0, Math.floor(snapshot.activeDirectiveIndex)))
@@ -440,6 +446,7 @@ export default function App() {
         // crafted blueprints became craftable again, claimed directive
         // bounties could be re-earned.
         setDirectives(sanitizeDirectives(parsed.directives));
+        setOperationProgress(sanitizeOperationProgress(parsed.operationProgress));
         const savedDirectiveIndex = parsed.activeDirectiveIndex;
         if (typeof savedDirectiveIndex === 'number' && Number.isFinite(savedDirectiveIndex)) {
           setActiveDirectiveIndex(
@@ -482,6 +489,7 @@ export default function App() {
       unlockedMedals,
       directives,
       activeDirectiveIndex,
+      operationProgress,
       blueprints,
       calibrations,
       selectedAssetId,
@@ -521,7 +529,7 @@ export default function App() {
   }, [
     saveHydrated, cash, totalDevastationCash, strikeAssets, vehicleUpgrades, theaters,
     settings, activeTheaterId, unlockedMedals, directives, activeDirectiveIndex,
-    blueprints, calibrations, selectedAssetId, addCombatLog
+    operationProgress, blueprints, calibrations, selectedAssetId, addCombatLog
   ]);
 
   useEffect(() => {
@@ -549,6 +557,7 @@ export default function App() {
           unlockedMedals,
           directives,
           activeDirectiveIndex,
+          operationProgress,
           blueprints,
           calibrations,
           selectedAssetId
@@ -597,6 +606,7 @@ export default function App() {
             unlockedMedals: updated,
             directives,
             activeDirectiveIndex,
+            operationProgress,
             blueprints,
             calibrations,
             selectedAssetId
@@ -609,7 +619,7 @@ export default function App() {
   }, [
     addCombatLog, cash, totalDevastationCash, selectedAssetId, activeTheaterId,
     strikeAssets, vehicleUpgrades, theaters, settings, directives,
-    activeDirectiveIndex, blueprints, calibrations
+    activeDirectiveIndex, operationProgress, blueprints, calibrations
   ]);
 
   // Switch Theater and regenerate procedural targets
@@ -1118,11 +1128,23 @@ export default function App() {
     const dir = directives.find((d) => d.id === directiveId);
     if (!dir || !dir.completed || dir.claimed) return;
 
-    setCash((prev) => prev + dir.cashBonus);
-    setTotalDevastationCash((prev) => prev + dir.cashBonus);
+    const nextOperation = advanceOperation(operationProgress, directiveId);
+    const operationAdvanced = nextOperation.completedMissions.length > operationProgress.completedMissions.length;
+    const operationBonus = operationAdvanced ? (nextOperation.lastDebrief?.bonusAwarded ?? 0) : 0;
+    const totalBonus = dir.cashBonus + operationBonus;
+    setCash((prev) => prev + totalBonus);
+    setTotalDevastationCash((prev) => prev + totalBonus);
     soundEngine.playCashEarned();
     fireConfetti({ particleCount: 80, spread: 60 });
-    addCombatLog(`CLAIMED HQ bounty +$${dir.cashBonus.toLocaleString()} from the Commander!`);
+    addCombatLog(`CLAIMED HQ bounty +${dir.cashBonus.toLocaleString()} from the Commander!`);
+
+    if (operationAdvanced) {
+      setOperationProgress(nextOperation);
+      setOperationDebriefOpen(true);
+      if (operationBonus > 0) {
+        addCombatLog(`OPERATION IRON COVENANT support package delivered: +${operationBonus.toLocaleString()}.`);
+      }
+    }
 
     setDirectives((prev) =>
       prev.map((d) => (d.id === directiveId ? { ...d, claimed: true } : d))
@@ -1495,6 +1517,7 @@ export default function App() {
         <div className="fixed top-[calc(4.75rem+env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] sm:left-[max(1rem,env(safe-area-inset-left))] z-30 max-w-[min(290px,calc(100vw-1.5rem))] sm:max-w-sm w-full pointer-events-auto">
           <CommanderBriefing
             directive={currentDirective}
+            operationProgress={operationProgress}
             onClaimBonus={handleClaimDirectiveBonus}
             onPlaySpeech={(text) =>
               soundEngine.speakCommanderOrder(
@@ -1509,6 +1532,12 @@ export default function App() {
             }
           />
         </div>
+
+        <OperationDebriefModal
+          isOpen={operationDebriefOpen}
+          debrief={operationProgress.lastDebrief}
+          onClose={() => setOperationDebriefOpen(false)}
+        />
 
         {/* TACTICAL COMBAT DAMAGE OVERLAYS & LOG */}
         <TacticalCombatOverlays
