@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Volume2, VolumeX, Award, ChevronUp, ChevronDown, CheckCircle2, Flame } from 'lucide-react';
-import { CommanderDirective } from '../types/game';
+import { CommanderDirective, OperationProgress } from '../types/game';
 
 const COMMANDER_PORTRAIT = '/art/commander_portrait.webp';
 
 interface CommanderBriefingProps {
   directive: CommanderDirective;
+  operationProgress: OperationProgress;
   onClaimBonus: (directiveId: string) => void;
   onPlaySpeech: (text: string) => void;
   voiceEnabled: boolean;
@@ -15,6 +16,7 @@ interface CommanderBriefingProps {
 
 export const CommanderBriefing: React.FC<CommanderBriefingProps> = ({
   directive,
+  operationProgress,
   onClaimBonus,
   onPlaySpeech,
   voiceEnabled,
@@ -88,6 +90,28 @@ export const CommanderBriefing: React.FC<CommanderBriefingProps> = ({
           >
             {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
+        </div>
+      </div>
+
+      {/* Persistent three-mission operation tracker */}
+      <div className="px-3 py-2 border-b border-cyan-500/20 bg-cyan-950/25">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[9px] font-bold tracking-[0.16em] text-cyan-300 uppercase">Operation Iron Covenant</span>
+          <span className="text-[9px] font-mono font-bold text-cyan-100">{operationProgress.completedMissions.length}/3</span>
+        </div>
+        <div className="grid grid-cols-3 gap-1 mt-1.5" aria-label={`Operation progress: ${operationProgress.completedMissions.length} of 3 missions complete`}>
+          {(['dir_1', 'dir_2', 'dir_3'] as const).map((missionId) => (
+            <div key={missionId} className={`h-1.5 rounded-full transition-colors ${operationProgress.completedMissions.includes(missionId) ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.55)]' : 'bg-slate-700'}`} />
+          ))}
+        </div>
+        <div className="mt-1 text-[9px] font-mono text-slate-400">
+          {operationProgress.completedMissions.length === 3
+            ? 'OPERATION COMPLETE · DEBRIEF ARCHIVED'
+            : operationProgress.completedMissions.length === 2
+              ? 'BUNKER SUPPORT ACTIVE · FINAL MISSION'
+              : operationProgress.completedMissions.length === 1
+                ? 'RADAR INTEL ACTIVE · MISSION 2'
+                : 'MISSION 1 OF 3 · FIRST STRIKE PROTOCOL'}
         </div>
       </div>
 
