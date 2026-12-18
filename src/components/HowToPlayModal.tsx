@@ -15,7 +15,9 @@ export const HowToPlayModal: React.FC<Props> = ({ isOpen, onClose }) => {
     { icon: <ShieldAlert className="w-5 h-5 text-red-400" />, title: 'Protect your hull',
       body: 'Hostile convoys and SAM sites shoot back. Break contact for a few seconds to field-repair. At zero hull the mission fails and recovery costs 10% of your War Chest (max $50,000).' },
     { icon: <Trophy className="w-5 h-5 text-emerald-400" />, title: 'Win the theater',
-      body: 'Destroy 100% of a theater to pacify it, claim the victory bonus, then deploy to the next theater. Complete Commander directives for extra bounties. Progress saves automatically on this device.' },
+      body: 'Destroy 100% of a theater to pacify it, claim the victory bonus, then deploy to the next theater (locked theaters state their cash price). Progress saves automatically on this device.' },
+    { icon: <Crosshair className="w-5 h-5 text-amber-400" />, title: 'Follow the directive',
+      body: 'The HQ Dispatch card is your next objective. Only the active directive counts: finish it, tap Claim to collect the bounty, and the next directive opens. The first three complete Operation Iron Covenant; later directives are bonus bounties on the way to 100%.' },
   ];
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/85 backdrop-blur-md" onClick={backdropClose(onClose)}>

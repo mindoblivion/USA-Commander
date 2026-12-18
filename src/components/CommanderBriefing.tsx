@@ -194,8 +194,14 @@ export const CommanderBriefing: React.FC<CommanderBriefingProps> = ({
               )}
 
               {directive.claimed && (
-                <div className="mt-1 flex items-center justify-center gap-1 text-[10px] font-mono text-emerald-400">
-                  <CheckCircle2 className="w-3 h-3" /> DIRECTIVE FULFILLED & REWARDED
+                <div className="mt-1 text-center text-[10px] font-mono text-emerald-400">
+                  <span className="flex items-center justify-center gap-1"><CheckCircle2 className="w-3 h-3" /> DIRECTIVE FULFILLED & REWARDED</span>
+                  <span className="block mt-0.5 text-slate-300">Next step: destroy 100% of this theater to pacify it, then deploy to the next theater (Theaters button). Spend War Chest cash in the Hangar on stronger strikes.</span>
+                </div>
+              )}
+              {!directive.completed && (
+                <div className="mt-1 text-[10px] font-mono text-slate-400">
+                  Only this active directive counts — finish it, claim the bounty, and the next directive opens.
                 </div>
               )}
             </div>
