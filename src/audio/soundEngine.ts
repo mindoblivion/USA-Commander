@@ -2,7 +2,7 @@
  * Tactical Web Audio & Voice Synthesizer
  * Generates all game sound effects procedurally with zero external dependencies.
  */
-import { getAudioOutputGains, normalizeAudioVolume } from "./audioUtils.js";
+import { getAudioOutputGains } from "./audioUtils.js";
 import { attachAudioLifecycle } from "./audioLifecycle.js";
 
 class SoundEngine {
