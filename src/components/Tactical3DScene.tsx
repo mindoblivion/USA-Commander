@@ -63,6 +63,19 @@ const OUTPOST_PROPS: { url: string; length: number; spots: [number, number, numb
   { url: '/models/outpost/concrete_bunker.glb', length: 5.0, spots: [[-12, 21, 0.2], [12, -21, -0.2]] },
   { url: '/models/outpost/helipad_pad.glb', length: 6.4, spots: [[34, 20, 0], [-34, -20, 0]] },
 ];
+
+// Original wave-3 set pieces (2026-12-19, Blender-scripted, embedded
+// procedural textures, owned outright; see LICENSES.md). Same decor-only
+// contract as OUTPOST_PROPS: bbox-normalised, cloned per spot, silent
+// fallback, no collision/damage/save impact. Spots are first-pass, clear
+// of the Kenney/checkpoint/outpost spots above; placement/scale taste is
+// Walter's device gate.
+const OUTPOST_W3_PROPS: { url: string; length: number; spots: [number, number, number][] }[] = [
+  { url: '/models/outpost/soldier_operator_w3.glb', length: 0.90, spots: [[-15.5, 12.5, 0.4], [19, -17, -0.4]] },
+  { url: '/models/outpost/medic_station_w3.glb', length: 5.6, spots: [[-42, -18, 0.5], [42, 18, -0.5]] },
+  { url: '/models/outpost/fuel_depot_w3.glb', length: 5.4, spots: [[-30, 34, 0.3], [30, -34, -0.3]] },
+  { url: '/models/outpost/drone_rail_w3.glb', length: 4.6, spots: [[-44, 16, 0.9], [44, -16, -0.9]] },
+];
 import {
   CombatTheater,
   DestructibleTarget,
@@ -983,7 +996,7 @@ export const Tactical3DScene: React.FC<Tactical3DSceneProps> = ({
     // failures are silent so the scene never depends on these files.
     {
       const propLoader = new GLTFLoader();
-      [...KENNEY_PROPS, ...CHECKPOINT_PROPS, ...OUTPOST_PROPS].forEach((prop) => {
+      [...KENNEY_PROPS, ...CHECKPOINT_PROPS, ...OUTPOST_PROPS, ...OUTPOST_W3_PROPS].forEach((prop) => {
         propLoader.load(prop.url, (gltf: any) => {
           const base = gltf.scene as THREE.Group;
           const box = new THREE.Box3().setFromObject(base);
