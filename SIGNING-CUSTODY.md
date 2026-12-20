@@ -1,4 +1,4 @@
-# USA Commander — Android signing custody
+# War Commander — Android signing custody
 
 **Reviewed:** December 13, 2026  
 **Package:** `com.phatass.usacommander`  

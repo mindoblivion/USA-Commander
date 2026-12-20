@@ -1,8 +1,8 @@
-# USA Commander: Tactical Strike 3D
+# War Commander: Tactical Strike 3D
 
 A real-time 3D tactical warfare simulator built with React, Three.js WebGL, Tailwind CSS, and Firebase.
 
-Take direct orders from a fictional US Commander, patrol fictional combat theaters in a heavily armored tactical 4x4, smash through destructible towns, and call in devastating tactical air support, up to the fictional Thunder Bomb.
+Take direct orders from a fictional War Commander, patrol fictional combat theaters in a heavily armored tactical 4x4, smash through destructible towns, and call in devastating tactical air support, up to the fictional Thunder Bomb.
 
 ---
 
@@ -30,7 +30,7 @@ Take direct orders from a fictional US Commander, patrol fictional combat theate
 - **Physics Debris**: Collapsing buildings shatter into realistic timber siding, roof tile fragments, and dust smoke plumes.
 
 ### 3. Commander Orders & Bounties
-- Real-time situation room directives from a fictional US Commander, with optional speech-synthesis voiceover (toggle in Settings).
+- Real-time situation room directives from a fictional War Commander, with optional speech-synthesis voiceover (toggle in Settings).
 - Complete targeted objectives (ramming specific targets, eliminating bunkers, crushing fuel grids) to claim cash bounties.
 
 ### 4. Strategic Strike Arsenal

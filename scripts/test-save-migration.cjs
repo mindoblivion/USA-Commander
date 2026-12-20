@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Regression tests for USA Commander's persisted-save migration.
+ * Regression tests for War Commander's persisted-save migration.
  *
  * Uses Node's built-in test runner and the already-installed TypeScript
  * compiler. No additional package or lockfile change is required.
