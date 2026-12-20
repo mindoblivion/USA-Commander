@@ -719,7 +719,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {activeTab === 'compliance' && (
             <div className="space-y-4 text-xs text-slate-400 font-mono">
               <div className="p-3 rounded-xl bg-slate-950/50 border border-slate-800">
-                <div className="font-bold text-slate-200 mb-1">USA Commander: Tactical Strike 3D</div>
+                <div className="font-bold text-slate-200 mb-1">War Commander: Tactical Strike 3D</div>
                 <div>Fictional tactical action game. The Iron Legion, its theaters and the Thunder Bomb are invented; no real military unit or agency endorses this game.</div>
 <div className="mt-2 text-[10px] text-slate-400">
                   Android version: progress is stored only on this device. No account, ads, purchases, chat or analytics. Reset progress below to erase the local save. War Chest cash is fictional in-game currency — it cannot be bought with real money.
@@ -751,7 +751,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Footer */}
         <div className="px-4 sm:px-6 py-3 border-t border-slate-800 bg-slate-900/40 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 shrink-0">
-          <span>USA Commander: Tactical Strike 3D</span>
+          <span>War Commander: Tactical Strike 3D</span>
           <button
             onClick={onClose}
             className="min-h-11 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-tactical font-bold cursor-pointer transition-colors"

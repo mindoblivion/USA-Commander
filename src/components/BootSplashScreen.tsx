@@ -26,7 +26,7 @@ export const BootSplashScreen: React.FC<BootSplashScreenProps> = ({
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
       </div>
       <div className="relative z-10 w-[min(92vw,380px)] max-h-full overflow-y-auto pt-4 flex flex-col items-center gap-2" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
-        <h1 className="font-display text-center text-3xl sm:text-4xl font-black uppercase tracking-wide text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">USA Commander</h1>
+        <h1 className="font-display text-center text-3xl sm:text-4xl font-black uppercase tracking-wide text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">War Commander</h1>
         <div className="font-tactical text-center text-[11px] font-bold uppercase tracking-[0.35em] text-amber-400">Tactical Strike 3D</div>
         {activeTheater && (
           <div className="text-center text-[11px] font-mono text-slate-300">
