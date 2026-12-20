@@ -51,9 +51,9 @@ Take direct orders from a fictional War Commander, patrol fictional combat theat
 
 ---
 
-## Running the App Locally / Base44 GitHub Import
+## Running the App Locally
 
-This project is built using standard Vite + React + TypeScript and is web portable.
+This project is built using standard Vite + React + TypeScript and is web portable. The Android build is a Capacitor shell around the same web build (see [PLAY.md](PLAY.md)).
 
 ### 1. Install Dependencies
 ```bash
@@ -72,13 +72,8 @@ npm run build
 npm run preview
 ```
 
-### 4. Base44 / GitHub Import
-To import this project into **Base44**:
-1. Push this repository to GitHub.
-2. In Base44, click **Import from GitHub** and select this repository.
-3. Base44 will automatically detect the Vite build configuration and run `npm install` & `npm run dev`.
-4. (Optional) Provide Firebase credentials via Base44 environment variables as shown in `.env.example`. If omitted, the game automatically runs in local storage mode without any errors!
-
+### 4. Optional Firebase (web only)
+The web build can use Firebase for optional cloud save/leaderboard; see `.env.example`. If Firebase is not configured, the game runs in local storage mode. The Android build is fully offline and does not use Firebase, accounts, ads, or purchases.
 
 ## Google Play
-See [PLAY.md](PLAY.md) for the Android/Capacitor build, signing and store checklist, and [PRIVACY.md](PRIVACY.md) for the privacy policy draft.
+See [PLAY.md](PLAY.md) for the Android/Capacitor build, signing and store checklist, and [PRIVACY.md](PRIVACY.md) for the privacy policy. The live privacy policy is at https://mindoblivion.github.io/game-privacy/usa-commander/ (the URL slug intentionally keeps the former name so the Play Console link keeps working).
