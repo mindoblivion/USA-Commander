@@ -1,4 +1,4 @@
-# USA Commander: Tactical Strike 3D — Google Play listing draft
+# War Commander: Tactical Strike 3D — Google Play listing draft
 
 **Listing status:** copy drafted; artwork and genuine screenshots still require validation against the final release build.  
 **Package:** `com.phatass.usacommander`  
@@ -7,7 +7,7 @@
 ## App name (max 30 characters)
 
 ```
-USA Commander: Tactical 3D
+War Commander: Tactical 3D
 ```
 
 ## Short description (max 80 characters)
@@ -19,7 +19,7 @@ Drive a combat 4x4, complete missions and survive fictional battle zones.
 ## Full description (max 4,000 characters)
 
 ```
-Take command of a fictional tactical 4x4 and complete missions across stylized, destructible battle zones in USA Commander: Tactical Strike 3D.
+Take command of a fictional tactical 4x4 and complete missions across stylized, destructible battle zones in War Commander: Tactical Strike 3D.
 
 DRIVE AND DEPLOY
 • Drive through rugged terrain with touch controls designed for phones.
@@ -45,7 +45,7 @@ MADE FOR MOBILE
 • Touch controls and landscape play.
 • Reset local progress from the in-game Settings and Compliance menu.
 
-USA Commander is a fictional action game. It is not affiliated with or endorsed by any government, military branch, vehicle maker or weapons manufacturer.
+War Commander is a fictional action game. It is not affiliated with or endorsed by any government, military branch, vehicle maker or weapons manufacturer.
 ```
 
 ## Suggested Play settings

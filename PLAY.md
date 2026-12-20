@@ -1,4 +1,4 @@
-# Google Play release — USA Commander: Tactical Strike 3D
+# Google Play release — War Commander: Tactical Strike 3D
 
 ## Scope decisions (2026-12-08 finishing pass)
 - **Android v1 is offline/local-only.** Chat, co-op presence, Google sign-in, cloud save and leaderboard are disabled in the Capacitor native shell (`src/utils/platform.ts`); they remain web-only. This removes UGC moderation, account-deletion and most Data Safety obligations for v1.

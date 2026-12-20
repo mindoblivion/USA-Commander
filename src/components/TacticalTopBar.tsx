@@ -66,7 +66,7 @@ export const TacticalTopBar: React.FC<TacticalTopBarProps> = ({
     <header className="fixed top-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-md sm:backdrop-blur-xl border-b border-slate-800/90 px-2 sm:px-6 pb-2 flex items-center justify-between gap-1 sm:gap-3 shadow-2xl pointer-events-auto select-none" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))', paddingLeft: 'max(0.5rem, env(safe-area-inset-left))', paddingRight: 'max(0.5rem, env(safe-area-inset-right))' }}>
       {/* Zone 1: Wordmark & Classified Clearance */}
       <div className="flex items-center gap-2 sm:gap-3">
-        <span className="hidden min-[420px]:flex text-sm sm:text-base font-display font-black tracking-tight text-white items-center gap-1.5 shrink-0" aria-label="USA Commander">
+        <span className="hidden min-[420px]:flex text-sm sm:text-base font-display font-black tracking-tight text-white items-center gap-1.5 shrink-0" aria-label="War Commander">
           <span className="text-red-500 font-black">USA</span>
           <span className="hidden sm:inline">COMMANDER</span>
         </span>

@@ -1,4 +1,4 @@
-# Privacy Policy — USA Commander: Tactical Strike 3D
+# Privacy Policy — War Commander: Tactical Strike 3D
 
 _Effective date: December 8, 2026. Last updated: December 17, 2026.
 Package: `com.phatass.usacommander`. Developer: Phatass. Contact:
@@ -7,7 +7,7 @@ https://mindoblivion.github.io/game-privacy/usa-commander/ — enter that URL
 in Play Console. This file mirrors the hosted page; if they ever differ, the
 hosted page is what players see, so update both together._
 
-USA Commander: Tactical Strike 3D is a fictional tactical action game. This
+War Commander: Tactical Strike 3D is a fictional tactical action game. This
 policy covers the Android version distributed through Google Play, and
 separately describes the optional web version.
 

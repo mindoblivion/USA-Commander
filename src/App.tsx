@@ -1,5 +1,5 @@
 /**
- * USA Commander: Tactical Strike 3D
+ * War Commander: Tactical Strike 3D
  * Undercover Special Access Program // Black-Ops Vehicle Garage & Thunder Command
  */
 
@@ -1168,7 +1168,7 @@ export default function App() {
       await setDoc(msgRef, {
         id: messageId,
         userId: user.uid,
-        commanderName: user.displayName || user.email?.split('@')[0] || 'US Commander',
+        commanderName: user.displayName || user.email?.split('@')[0] || 'War Commander',
         activeTheaterId,
         text: chatInput.trim(),
         createdAt: new Date().toISOString()

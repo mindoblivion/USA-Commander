@@ -1,4 +1,4 @@
-# USA Commander — physical Android device acceptance
+# War Commander — physical Android device acceptance
 
 **Candidate:** production-signed release build from `main`  
 **Package:** `com.phatass.usacommander`  
