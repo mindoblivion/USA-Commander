@@ -1,18 +1,18 @@
 # War Commander: Tactical Strike 3D
 
-A real-time 3D tactical warfare simulator built with React, Three.js WebGL, Tailwind CSS, and Firebase.
+A real-time 3D vehicle combat game built with React, Three.js WebGL, Tailwind CSS, and Firebase.
 
-Take direct orders from a fictional War Commander, patrol fictional combat theaters in a heavily armored tactical 4x4, smash through destructible towns, and call in devastating tactical air support, up to the fictional Thunder Bomb.
+Take direct orders from a fictional War Commander, patrol fictional combat theaters in a heavily armored tactical 4x4, smash through destructible towns, and call in tactical air support, up to the fictional Thunder Bomb.
 
 ---
 
-## 🌟 Key Features
+## Key Features
 
 ### 1. Tactical 4x4 (Player Vehicle)
 - **Drive & Ramming Physics**: Drive an olive drab tactical 4x4 with off-road suspension, steerable knobby tires, bull-bar ram bumper, and roof-mounted .50 caliber turret.
 - **Destructible Town Collision**: Smash directly into houses, picket fences, parked Legion vehicles, light poles, and Iron Legion sentries for kinetic impact damage and destruction cash bounties.
 - **Nitro Turbo Boost**: Hit `Space` (or on-screen Nitro button) to burn booster fuel for high-speed ramming charges.
-- **Dual Camera Modes**: Seamlessly toggle between third-person vehicle follow-cam and Free Tactical Strategic Orbit View.
+- **Dual Camera Modes**: Toggle between third-person vehicle follow-cam and Free Tactical Strategic Orbit View.
 - **Controls**:
   - `W` / `Arrow Up`: Accelerate forward
   - `S` / `Arrow Down`: Brake / Reverse
@@ -23,11 +23,11 @@ Take direct orders from a fictional War Commander, patrol fictional combat theat
 
 - **Hull & Survival**: Hostile convoy fire and SAM hits wear down your hull (shown in the driving HUD). Armor upgrades raise it, field repairs kick in after 6 seconds out of contact, and if the hull hits zero the mission fails: pay a recovery fee (10% of the war chest, max $50,000) to redeploy at the start point.
 
-### 2. Realistic 3D Architecture & Towns
+### 2. 3D Towns
 - **Detailed Colorful Houses**: Multi-story residences, Craftsman bungalows, Cape Cod cottages, Mediterranean villas, and Governor manor estates.
-- **Procedural Canvas Textures**: Realistic horizontal clapboard siding planks, architectural roof shingles, and running bond brick chimneys.
-- **Authentic Details**: Louvered window shutters in contrasting colors, covered front porches with columns, white picket fences, manicured lawns, asphalt driveways with parked cars, and garden shade trees.
-- **Physics Debris**: Collapsing buildings shatter into realistic timber siding, roof tile fragments, and dust smoke plumes.
+- **Procedural Canvas Textures**: Horizontal clapboard siding planks, architectural roof shingles, and running bond brick chimneys.
+- **Details**: Louvered window shutters in contrasting colors, covered front porches with columns, white picket fences, manicured lawns, asphalt driveways with parked cars, and garden shade trees.
+- **Physics Debris**: Collapsing buildings shatter into timber siding, roof tile fragments, and dust smoke plumes.
 
 ### 3. Commander Orders & Bounties
 - Real-time situation room directives from a fictional War Commander, with optional speech-synthesis voiceover (toggle in Settings).
@@ -51,9 +51,9 @@ Take direct orders from a fictional War Commander, patrol fictional combat theat
 
 ---
 
-## 🚀 Running the App Locally / Base44 GitHub Import
+## Running the App Locally / Base44 GitHub Import
 
-This project is built using standard Vite + React + TypeScript and is 100% web portable.
+This project is built using standard Vite + React + TypeScript and is web portable.
 
 ### 1. Install Dependencies
 ```bash
