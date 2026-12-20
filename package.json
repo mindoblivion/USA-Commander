@@ -13,12 +13,10 @@
     "build:android": "vite build --mode android",
     "android:sync": "npm run build:android && cap sync android",
     "android:open": "cap open android",
-    "test": "node --test scripts/test-save-migration.cjs scripts/test-hull-regressions.cjs scripts/test-kenney-textures.cjs scripts/test-audio-lifecycle.mjs scripts/test-backup-policy.cjs scripts/test-operation-campaign.mjs scripts/test-directives.mjs",
+    "test": "node --test scripts/test-save-migration.cjs scripts/test-hull-regressions.cjs scripts/test-kenney-textures.cjs scripts/test-audio-lifecycle.mjs scripts/test-backup-policy.cjs scripts/test-operation-campaign.mjs scripts/test-directives.mjs scripts/test-no-base44-deps.cjs",
     "assets:kenney": "node scripts/import-kenney-colormaps.mjs"
   },
   "dependencies": {
-    "@base44/sdk": "^0.8.67",
-    "@base44/vite-plugin": "^1.0.56",
     "@capacitor/android": "^8.6.0",
     "@capacitor/core": "^8.6.0",
     "@tailwindcss/vite": "^4.3.3",
